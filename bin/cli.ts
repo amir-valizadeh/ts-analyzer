@@ -46,7 +46,7 @@ interface ProgramOptions {
 program
     .name('ts-analyzer')
     .description('Comprehensive TypeScript code analyzer with CI/CD Quality Gate & Regression Tracking')
-    .version('2.1.0')
+    .version('2.1.1')
     .argument('[dir]', 'project directory to analyze', '.')
     .option('-e, --exclude <patterns>', 'additional patterns to exclude (comma-separated)')
     .option('-i, --include <extensions>', 'additional file extensions to include (comma-separated)')

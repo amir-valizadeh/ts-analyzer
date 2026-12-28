@@ -1,7 +1,11 @@
 {
   "name": "ts-analyzer",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "repository": "github:amir-valizadeh/ts-analyzer",
+  "homepage": "https://github.com/amir-valizadeh/ts-analyzer#readme",
+  "bugs": {
+    "url": "https://github.com/amir-valizadeh/ts-analyzer/issues"
+  },
   "description": "Zero-config TypeScript & JavaScript static analysis CLI, CI/CD Quality Gate, and AI Context platform. Measures type coverage, type safety score, cyclomatic complexity, circular dependencies (tsconfig paths), unused exports (dead code), and duplicate code.",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
@@ -29,6 +33,8 @@
     "type-safety",
     "cyclomatic-complexity",
     "circular-dependencies",
+    "circular-dependency-detector",
+    "typescript-analyzer",
     "dead-code",
     "unused-exports",
     "duplicate-code-detector",
