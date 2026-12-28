@@ -1,6 +1,6 @@
 # ts-analyzer
 
-> Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator (v2.1.1). Using the TypeScript Compiler AST, it measures AST type coverage and type safety score (0–100), detects circular dependencies fast with iterative Tarjan SCC decomposition and Johnson's algorithm (`O((V + E)(C + 1))`), finds entry-point-aware unused exports / dead code, pinpoints cyclomatic complexity hotspots, flags code smells and duplicate code clones, and enforces CI quality gates.
+> Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator (v2.1.2). Using the TypeScript Compiler AST, it measures AST type coverage and type safety score (0–100), detects circular dependencies fast with iterative Tarjan SCC decomposition and Johnson's algorithm (`O((V + E)(C + 1))`), finds entry-point-aware unused exports / dead code, pinpoints cyclomatic complexity hotspots, flags code smells and duplicate code clones, and enforces CI quality gates.
 
 ## Quick Start for AI Agents
 

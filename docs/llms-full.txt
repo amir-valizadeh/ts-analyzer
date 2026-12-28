@@ -3,7 +3,7 @@
 ## Overview
 
 - **Name:** `ts-analyzer`
-- **Version:** `2.1.1`
+- **Version:** `2.1.2`
 - **License:** MIT
 - **Runtime Requirement:** Node.js >= 14.16
 - **Repository:** https://github.com/amir-valizadeh/ts-analyzer

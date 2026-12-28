@@ -1,8 +1,8 @@
 {
   "name": "ts-analyzer",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "repository": "github:amir-valizadeh/ts-analyzer",
-  "homepage": "https://github.com/amir-valizadeh/ts-analyzer#readme",
+  "homepage": "https://amir-valizadeh.github.io/ts-analyzer/",
   "bugs": {
     "url": "https://github.com/amir-valizadeh/ts-analyzer/issues"
   },
