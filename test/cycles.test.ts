@@ -143,4 +143,47 @@ describe('detectCycles', () => {
         for (const name of names) graph[name] = names.filter(other => other !== name);
         expect(detectCycles(graph, new Set())).toHaveLength(500);
     });
+
+    it('finds shorter cycles even when a longer branch hits MAX_CYCLE_LENGTH', () => {
+        // n00 -> n01 -> ... -> n49 -> n50 -> n00 has 51 nodes (over the limit), while
+        // n00 -> n49 -> n50 -> n00 is a valid 3-node cycle.
+        const graph: Record<string, string[]> = {};
+        for (let i = 0; i <= 50; i++) {
+            graph[`n${String(i).padStart(2, '0')}`] = [];
+        }
+        for (let i = 0; i < 50; i++) {
+            graph[`n${String(i).padStart(2, '0')}`].push(`n${String(i + 1).padStart(2, '0')}`);
+        }
+        graph['n00'].push('n49');
+        graph['n50'].push('n00');
+
+        expect(detectCycles(graph, new Set()).map(c => c.formattedCycle)).toEqual([
+            'n00 -> n49 -> n50 -> n00'
+        ]);
+    });
+
+    it('ignores pure cycles longer than MAX_CYCLE_LENGTH', () => {
+        const graph: Record<string, string[]> = {};
+        for (let i = 0; i < 60; i++) {
+            graph[`n${String(i).padStart(2, '0')}`] = [`n${String((i + 1) % 60).padStart(2, '0')}`];
+        }
+        expect(detectCycles(graph, new Set())).toEqual([]);
+    });
+
+    it('handles a 10,000-node acyclic chain in linear time without stack overflow', () => {
+        const graph: Record<string, string[]> = {};
+        const size = 10000;
+        for (let i = 0; i < size; i++) {
+            const name = `f${String(i).padStart(5, '0')}.ts`;
+            graph[name] = i + 1 < size ? [`f${String(i + 1).padStart(5, '0')}.ts`] : [];
+        }
+        const startedAt = Date.now();
+        expect(detectCycles(graph, new Set())).toEqual([]);
+        expect(Date.now() - startedAt).toBeLessThan(1000);
+    });
+
+    it('handles empty graphs and edges pointing to files outside the graph', () => {
+        expect(detectCycles({}, new Set())).toEqual([]);
+        expect(detectCycles({ 'a.ts': ['missing.ts', 'b.ts'], 'b.ts': ['external.ts'] }, new Set())).toEqual([]);
+    });
 });
