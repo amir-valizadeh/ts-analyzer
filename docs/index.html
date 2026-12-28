@@ -10,6 +10,8 @@
   <meta name="google-site-verification" content="IwtGcLr6oflWT1tgEu3pBO77RD0MCJBLIuLWpGn3A0U" />
   <meta name="author" content="Amir Valizadeh">
   <link rel="canonical" href="https://amir-valizadeh.github.io/ts-analyzer/">
+  <link rel="alternate" type="text/markdown" title="LLM Documentation (llms.txt)" href="https://amir-valizadeh.github.io/ts-analyzer/llms.txt">
+  <link rel="alternate" type="text/markdown" title="Full LLM Reference (llms-full.txt)" href="https://amir-valizadeh.github.io/ts-analyzer/llms-full.txt">
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
@@ -39,6 +41,17 @@
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-platform",
         "license": "https://opensource.org/licenses/MIT",
+        "keywords": "TypeScript, JavaScript, static analysis, type coverage, type safety score, circular dependencies, Johnson's algorithm, dead code, unused exports, cyclomatic complexity, duplicate code, CI quality gate, AI context, CLI, AST",
+        "featureList": [
+          "AST Type Coverage and 0-100 Type Safety Score",
+          "Fast Circular Dependency Detection using iterative Tarjan SCC and Johnson's algorithm",
+          "tsconfig.json baseUrl and paths alias resolution with --ignore-type-cycles",
+          "Entry-point-aware unused exports and dead code detection",
+          "Cyclomatic complexity analysis and exact file:line hotspot drilldowns",
+          "Code smells and duplicate code clone detection",
+          "CI/CD Quality Gate, baseline JSON regression diffing, and GitHub Step Summary",
+          "Compact LLM context map (-f context) and AI editor rules generator (--init-rules)"
+        ],
         "author": {
           "@type": "Person",
           "name": "Amir Valizadeh",
@@ -583,6 +596,8 @@ npx ts-analyzer . --init-rules both</code></pre>
         <a href="https://www.npmjs.com/package/ts-analyzer" target="_blank" rel="noopener noreferrer">npm</a>
         <a href="https://github.com/amir-valizadeh/ts-analyzer/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/amir-valizadeh/ts-analyzer/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href="llms-full.txt">llms-full.txt</a>
       </nav>
     </div>
   </footer>

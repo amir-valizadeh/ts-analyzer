@@ -4,6 +4,8 @@
 [![test coverage](https://img.shields.io/badge/coverage-88%25-brightgreen)](https://github.com/amir-valizadeh/ts-analyzer)
 [![license](https://img.shields.io/npm/l/ts-analyzer)](https://github.com/amir-valizadeh/ts-analyzer/blob/main/LICENSE)
 
+📖 **Docs:** [amir-valizadeh.github.io/ts-analyzer](https://amir-valizadeh.github.io/ts-analyzer/) &bull; 🤖 **AI Agents:** [llms.txt](https://amir-valizadeh.github.io/ts-analyzer/llms.txt) / [llms-full.txt](https://amir-valizadeh.github.io/ts-analyzer/llms-full.txt)
+
 `ts-analyzer` is a zero-config **TypeScript & JavaScript static code analysis CLI**, **CI/CD Quality Gate**, and **AI Context generator**. Using the TypeScript Compiler AST, it measures **type coverage** and **type safety score**, pinpoints **cyclomatic complexity hotspots**, detects **circular dependencies** (with `tsconfig.json` `paths` alias & `import type` awareness), finds **unused exports / dead code** (with automatic `package.json` entry-point detection), and flags **duplicate code clones** and **code smells**.
 
 Replace stitching together 4 separate CLI tools (`type-coverage`, `madge`, `knip`, and complexity linters) with one fast, unified health check and interactive HTML dashboard.

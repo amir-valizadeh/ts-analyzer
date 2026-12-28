@@ -1,0 +1,159 @@
+# ts-analyzer — Full Reference for AI Agents & LLMs
+
+## Overview
+
+- **Name:** `ts-analyzer`
+- **Version:** `2.1.1`
+- **License:** MIT
+- **Runtime Requirement:** Node.js >= 14.16
+- **Repository:** https://github.com/amir-valizadeh/ts-analyzer
+- **npm Package:** https://www.npmjs.com/package/ts-analyzer
+- **Docs:** https://amir-valizadeh.github.io/ts-analyzer/
+- **Summary:** Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator powered by the TypeScript Compiler AST.
+
+## Installation & Execution
+
+```bash
+# Run without installing
+npx ts-analyzer [dir]
+
+# Install globally
+npm install -g ts-analyzer
+ts-analyzer [dir]
+```
+
+## Non-Interactive Usage for AI Agents
+
+When `--format json`, `--format html`, `--format context`, or `--init-rules` is passed, `ts-analyzer` automatically disables the interactive spinner and ANSI colors. For text output without ANSI escapes, pass `--no-color`.
+
+```bash
+npx ts-analyzer . --format json
+npx ts-analyzer . --format context > project-context.md
+npx ts-analyzer . --hotspots --no-color
+npx ts-analyzer . --check --fail-on-circular --ignore-type-cycles
+npx ts-analyzer . --init-rules both
+```
+
+## CLI Options (verified against `bin/cli.ts`)
+
+| Option | Shortcut | Description |
+| :--- | :---: | :--- |
+| `[dir]` | | Project directory to analyze (default: `.`) |
+| `--exclude <patterns>` | `-e` | Additional patterns to exclude (comma-separated) |
+| `--include <extensions>` | `-i` | Additional file extensions to include (comma-separated) |
+| `--no-color` | | Disable colored output |
+| `--no-safety` | | Disable TypeScript safety analysis |
+| `--no-complexity` | | Disable code complexity analysis |
+| `--no-dependencies` | | Disable dependency and circular reference analysis |
+| `--format <type>` | `-f` | Output format: `text`, `json`, `html`, or `context` (default: `text`) |
+| `--init-rules [type]` | | Generate AI coding rules (`cursorrules`, `claudeprompt`, or `both`) |
+| `--check` | | Run with standard quality gate checks |
+| `--min-safety <number>` | | Minimum Type Safety Score (`0-100`) |
+| `--min-coverage <number>` | | Minimum Type Coverage percentage (`0-100`) |
+| `--max-complexity <number>` | | Maximum average cyclomatic complexity allowed |
+| `--fail-on-circular` | | Fail if any circular dependencies exist |
+| `--fail-on-dead-code` | | Fail if any unused exports exist |
+| `--max-clones <number>` | | Maximum duplicate code clones allowed |
+| `--compare <path>` | | Path to a baseline JSON file to compare against and display diffs |
+| `--github-summary` | | Write GitHub Actions `$GITHUB_STEP_SUMMARY` markdown file or output annotations |
+| `--hotspots` | | Display detailed file/function hotspot drilldown tables |
+| `--top <number>` | | Max number of items to show per hotspot section (default: `10`; implies `--hotspots`) |
+| `--entry <patterns>` | | Comma-separated entry point paths/globs to exclude from unused export checks |
+| `--ignore-type-cycles` | | Ignore type-only (`import type` / `export type`) circular dependencies |
+
+## Configuration (`ts-analyzer.config.json`)
+
+Place `ts-analyzer.config.json` in the target project root:
+
+```json
+{
+  "safety": true,
+  "complexity": true,
+  "format": "text",
+  "exclude": ["node_modules", "dist", ".next", "coverage"],
+  "include": [".js", ".jsx", ".ts", ".tsx"],
+  "entryPoints": ["src/index.ts", "src/pages/**", "src/app/**"],
+  "ignoreTypeCycles": true,
+  "qualityGate": {
+    "minTypeSafetyScore": 80,
+    "minTypeCoverage": 85,
+    "maxAvgComplexity": 8,
+    "maxFunctionComplexity": 15,
+    "failOnCircular": true,
+    "failOnDeadCode": true,
+    "maxDuplicateLines": 50,
+    "maxGodFiles": 0
+  }
+}
+```
+
+## Programmatic TypeScript API
+
+Main package entry point (`src/index.ts`):
+
+- `analyzeProject(projectPath?, options?): Promise<ProjectStats>`
+- `analyzeDependencies(projectPath?, fileList?, options?): Promise<DependencyAnalysisResult>`
+- `generateContextOutline(projectPath, fileList?): Promise<string>`
+- `generateRules(stats, options?): { ... }`
+- `evaluateQualityGate(stats, thresholds): QualityGateResult`
+- `compareWithBaseline(currentStats, baselineStats): BaselineDiff`
+- `countLines(filePath): Promise<LineCount>`
+
+Also exported directly from `ts-analyzer/dist/src/dependency-analysis.js`:
+
+- `detectCycles(graph: Record<string, string[]>, runtimeEdges: Set<string>): CircularDependencyCycle[]`
+
+Exported types from `src/index.ts`: `ProjectOptions`, `ProjectStats`, `LineCount`, `FileTypeData`, `FileTypeFormatted`, `DependencyAnalysisOptions`, `DependencyAnalysisResult`, `CircularDependencyCycle`, `UnusedExport`, `FileSafetyHotspot`, `FunctionComplexityHotspot`, `GodFileHotspot`, `QualityGateThresholds`, `QualityGateViolation`, `QualityGateResult`, `BaselineDiff`, `RulesGeneratorOptions`.
+
+## JSON Output Structure (`--format json`)
+
+```json
+{
+  "files": 156,
+  "totalLines": 15234,
+  "codeLines": 12845,
+  "commentLines": 1100,
+  "emptyLines": 1289,
+  "typescriptSafety": {
+    "tsPercentage": "84.6",
+    "avgTypeCoverage": "92.3",
+    "totalAnyCount": 12,
+    "avgTypeSafetyScore": 85,
+    "overallComplexity": "Low"
+  },
+  "codeComplexity": {
+    "avgComplexity": "3.2",
+    "maxComplexity": 12,
+    "overallComplexity": "Low",
+    "codeSmells": {
+      "magicNumbers": 0,
+      "callbackHell": 0,
+      "excessiveParameters": 0,
+      "godFiles": 0
+    },
+    "duplicateCode": {
+      "totalClones": 2,
+      "totalDuplicateLines": 24,
+      "clones": []
+    }
+  },
+  "dependencies": {
+    "circularDependencies": [],
+    "unusedExports": [],
+    "dependencyGraph": {},
+    "totalFilesAnalyzed": 156,
+    "circularDependencyCount": 0,
+    "unusedExportCount": 0,
+    "entryPoints": []
+  },
+  "qualityGateResult": null
+}
+```
+
+## Core Algorithms & Metrics
+
+- **Type Coverage vs. Type Safety Score:** Type Coverage is the percentage of AST nodes with explicit or inferred types. Type Safety Score starts from coverage and subtracts penalties for `any`, `as` type assertions, and non-null assertions (`!`), while factoring in `tsconfig.json` flags (`strict`, `noImplicitAny`, etc.).
+- **Circular Dependency Detection:** `detectCycles` performs an upfront iterative Tarjan strongly connected component (SCC) decomposition (`O(V + E)` on acyclic graphs, immune to recursion stack overflow on deep chains) followed by Johnson's algorithm (`O((V + E)(C + 1))` for `C` cycles). Under `MAX_CYCLE_LENGTH = 50`, forward/reverse BFS prunes unreachable vertices and nodes whose subtree hits the length limit are unblocked so shorter valid cycles are never missed. Output is capped at 500 cycles, rotated to start at the smallest filename, closed, marked with `isTypeOnly`, and sorted deterministically.
+- **Entry-Point-Aware Dead Code:** Unused exports are detected across functions, classes, interfaces, type aliases, enums, and variables while excluding auto-detected `package.json` entry points (`main`, `module`, `bin`, `exports`) and custom `--entry` patterns.
+- **Cyclomatic Complexity & Code Smells:** Walks top-level functions, class methods, and nested callbacks/closures, counting branching points (`if`, `else`, `switch`, loops, ternary expressions) alongside nesting depth, excessive parameters (>4), God files (>500 lines), magic numbers, and structural duplicate code clones.
+- **JavaScript Support:** `.js` and `.jsx` files are analyzed for complexity, nesting depth, duplicate code, and dependencies; TypeScript-specific type safety checks are skipped automatically.
