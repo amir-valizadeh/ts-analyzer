@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://amir-valizadeh.github.io/ts-analyzer/sitemap.xml

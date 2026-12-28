@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ts-analyzer — TypeScript Static Code Analysis, Type Coverage, Circular Dependencies &amp; Dead Code CLI</title>
+  <meta name="description" content="Zero-config TypeScript and JavaScript static code analysis CLI: type coverage, fast Johnson's algorithm circular dependency detection, dead code, complexity &amp; CI quality gate.">
+  <meta name="keywords" content="ts-analyzer, TypeScript static analysis, JavaScript static analysis, type coverage, type safety score, circular dependencies, Johnson's algorithm, dead code, unused exports, cyclomatic complexity, duplicate code, CI quality gate, CLI, AST analyzer">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Amir Valizadeh">
+  <link rel="canonical" href="https://amir-valizadeh.github.io/ts-analyzer/">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://amir-valizadeh.github.io/ts-analyzer/">
+  <meta property="og:site_name" content="ts-analyzer">
+  <meta property="og:title" content="ts-analyzer — TypeScript Static Code Analysis CLI">
+  <meta property="og:description" content="Measure type coverage, detect circular dependencies with Johnson's algorithm, find unused exports, pinpoint complexity hotspots, and enforce CI quality gates in one AST pass.">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ts-analyzer — TypeScript Static Code Analysis CLI">
+  <meta name="twitter:description" content="Zero-config TypeScript &amp; JavaScript static analysis: type coverage, circular dependencies, dead code, complexity hotspots &amp; CI quality gates.">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ts-analyzer",
+        "softwareVersion": "2.1.1",
+        "description": "Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator measuring type coverage, circular dependencies, unused exports, cyclomatic complexity, and duplicate code.",
+        "url": "https://amir-valizadeh.github.io/ts-analyzer/",
+        "codeRepository": "https://github.com/amir-valizadeh/ts-analyzer",
+        "downloadUrl": "https://www.npmjs.com/package/ts-analyzer",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Cross-platform",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Amir Valizadeh",
+          "url": "https://github.com/amir-valizadeh"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the difference between Type Coverage and Type Safety Score?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Type Coverage is the percentage of AST nodes that have an explicit or successfully inferred type. Type Safety Score starts from coverage and subtracts penalties for unsafe practices such as raw any types, as type assertions, and non-null assertions (!), while factoring in tsconfig.json compiler flags."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does ts-analyzer detect circular dependencies quickly?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "ts-analyzer uses iterative Tarjan strongly connected component decomposition followed by Johnson's algorithm (O((V + E)(C + 1))) to list elementary import cycles without exponential blowup from acyclic paths. It also resolves tsconfig.json baseUrl and paths aliases and can ignore type-only cycles via --ignore-type-cycles."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does ts-analyzer calculate Cyclomatic Complexity?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It traverses the Abstract Syntax Tree (AST) of each function and adds weight for every branching point including if, else, switch cases, loops such as for/while, and conditional expressions."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I run ts-analyzer on JavaScript projects?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. ts-analyzer parses .js and .jsx files to calculate cyclomatic complexity, nesting depth, duplicate code, and dependency metrics. TypeScript-specific checks such as the type safety score are skipped automatically."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is static analysis important for TypeScript?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "TypeScript compiles down to plain JavaScript and strips type declarations at runtime. Static analysis helps catch structural design bugs, circular dependencies, dead exports, and unsafe typing practices before compilation."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-soft: #eef2ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --code-bg: #0f172a;
+      --code-text: #f1f5f9;
+      --yes: #047857;
+      --no: #94a3b8;
+      --warn: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 60%, #6366f1 100%);
+      color: #ffffff;
+      padding: 72px 0 64px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 16px;
+    }
+
+    .hero p.lead {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .install-cmd {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 15px;
+      color: #e2e8f0;
+      margin-bottom: 26px;
+    }
+
+    .install-cmd .prompt {
+      color: #818cf8;
+      user-select: none;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: none;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: var(--primary-dark);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-soft);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    main section {
+      padding: 56px 0 0;
+    }
+
+    h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .section-subtitle {
+      color: var(--muted);
+      margin-bottom: 28px;
+      max-width: 720px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card code, .faq-item code, .section-subtitle code {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+    }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.center, th.center {
+      text-align: center;
+    }
+
+    .yes { color: var(--yes); font-weight: 600; }
+    .no { color: var(--no); }
+    .warn { color: var(--warn); font-weight: 500; }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 20px 22px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    pre .comment {
+      color: #94a3b8;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+
+    .faq-item h3 {
+      font-size: 1.03rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .faq-item p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    footer {
+      margin-top: 64px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer nav {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    footer a {
+      color: var(--primary-dark);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge">v2.1.1 &bull; Open Source &bull; MIT License</div>
+      <h1>ts-analyzer</h1>
+      <p class="lead">
+        Zero-config TypeScript &amp; JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator. Measure type coverage, detect circular dependencies with Johnson's algorithm, find unused exports, and pinpoint complexity hotspots in one AST pass.
+      </p>
+      <div class="install-cmd" aria-label="Run command">
+        <span class="prompt">$</span>
+        <span>npx ts-analyzer .</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/amir-valizadeh/ts-analyzer" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+        <a class="btn btn-secondary" href="https://www.npmjs.com/package/ts-analyzer" target="_blank" rel="noopener noreferrer">npm Package</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-labelledby="features-heading">
+      <h2 id="features-heading">Key Features</h2>
+      <p class="section-subtitle">
+        Replace stitching together separate tools like <code>type-coverage</code>, <code>madge</code>, <code>knip</code>, and complexity linters with a single unified health check.
+      </p>
+      <div class="grid">
+        <article class="card">
+          <h3>AST Type Coverage &amp; Safety Score</h3>
+          <p>Calculates AST-based type coverage and a 0–100 Type Safety Score, penalizing raw <code>any</code> declarations, <code>as</code> assertions, and non-null assertions (<code>!</code>) while factoring in <code>tsconfig.json</code> strict flags.</p>
+        </article>
+        <article class="card">
+          <h3>Fast Circular Dependency Detection</h3>
+          <p>Uses iterative Tarjan SCC decomposition and Johnson's algorithm (<code>O((V + E)(C + 1))</code>) for fast cycle detection on large codebases, with <code>tsconfig.json</code> <code>paths</code> resolution and <code>--ignore-type-cycles</code>.</p>
+        </article>
+        <article class="card">
+          <h3>Entry-Point-Aware Dead Code</h3>
+          <p>Detects unused exports across functions, types, and variables while respecting <code>package.json</code> entry points (<code>main</code>, <code>module</code>, <code>bin</code>, <code>exports</code>) and custom <code>--entry</code> globs.</p>
+        </article>
+        <article class="card">
+          <h3>Complexity &amp; Hotspot Drilldowns</h3>
+          <p>Measures cyclomatic complexity, nesting depth, parameter counts, God files (&gt;500 lines), and duplicate code clones. Use <code>--hotspots</code> or <code>--top &lt;n&gt;</code> for exact <code>file:line</code> offenders.</p>
+        </article>
+        <article class="card">
+          <h3>CI/CD Quality Gate &amp; Baseline Diff</h3>
+          <p>Enforce safety, coverage, complexity, and cycle thresholds via <code>--check</code>, detect regressions against a baseline JSON with <code>--compare</code>, and write GitHub Actions summaries using <code>--github-summary</code>.</p>
+        </article>
+        <article class="card">
+          <h3>AI Context Map &amp; Editor Rules</h3>
+          <p>Export compact AST project outlines with <code>-f context</code> for LLMs and generate tailored <code>.cursorrules</code> or <code>.claudeprompt</code> files with <code>--init-rules both</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading">Why ts-analyzer?</h2>
+      <p class="section-subtitle">
+        Compare capabilities across popular TypeScript static analysis tools.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature / Capability</th>
+              <th class="center">ts-analyzer</th>
+              <th class="center">knip</th>
+              <th class="center">madge</th>
+              <th class="center">type-coverage</th>
+              <th class="center">ESLint</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>AST Type Coverage &amp; Safety Score (0–100)</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center warn">Coverage only</td>
+              <td class="center no">No</td>
+            </tr>
+            <tr>
+              <td>Cyclomatic Complexity &amp; Function Hotspots</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center warn">Rule-only</td>
+            </tr>
+            <tr>
+              <td>Circular Dependencies (<code>tsconfig</code> paths)</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center warn">Slow</td>
+            </tr>
+            <tr>
+              <td>Unused Exports / Dead Code (<code>package.json</code> aware)</td>
+              <td class="center yes">Yes</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+            </tr>
+            <tr>
+              <td>Duplicate Code Clone Detection</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+            </tr>
+            <tr>
+              <td>Built-in CI Quality Gate &amp; Baseline Diff</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+              <td class="center warn">Threshold only</td>
+              <td class="center no">No</td>
+            </tr>
+            <tr>
+              <td>HTML Dashboard &amp; AI Context Map</td>
+              <td class="center yes">Yes</td>
+              <td class="center no">No</td>
+              <td class="center warn">Graph image</td>
+              <td class="center no">No</td>
+              <td class="center no">No</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="quickstart-heading">
+      <h2 id="quickstart-heading">Quick Start</h2>
+      <p class="section-subtitle">
+        Run directly with <code>npx</code> without adding any dependencies to your project.
+      </p>
+      <pre><code><span class="comment"># Run full project health check</span>
+npx ts-analyzer .
+
+<span class="comment"># Show top file and function hotspots</span>
+npx ts-analyzer . --hotspots
+
+<span class="comment"># Enforce CI/CD quality gates and ignore type-only cycles</span>
+npx ts-analyzer . --check --fail-on-circular --ignore-type-cycles
+
+<span class="comment"># Generate an interactive HTML dashboard</span>
+npx ts-analyzer . --format html
+
+<span class="comment"># Generate AI coding rules (.cursorrules &amp; .claudeprompt)</span>
+npx ts-analyzer . --init-rules both</code></pre>
+    </section>
+
+    <section aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently Asked Questions</h2>
+      <p class="section-subtitle">
+        Common questions about TypeScript static analysis and how <code>ts-analyzer</code> works.
+      </p>
+      <div class="faq-list">
+        <article class="faq-item">
+          <h3>What is the difference between Type Coverage and Type Safety Score?</h3>
+          <p><strong>Type Coverage</strong> is the percentage of AST nodes that have an explicit or successfully inferred type. <strong>Type Safety Score</strong> starts from coverage and subtracts penalties for unsafe practices such as raw <code>any</code> types, <code>as</code> type assertions, and non-null assertions (<code>!</code>), while factoring in <code>tsconfig.json</code> compiler flags.</p>
+        </article>
+        <article class="faq-item">
+          <h3>How does ts-analyzer detect circular dependencies quickly?</h3>
+          <p>It uses iterative Tarjan strongly connected component decomposition followed by Johnson's algorithm (<code>O((V + E)(C + 1))</code>) to list elementary import cycles without exponential blowup from acyclic paths. It also resolves <code>tsconfig.json</code> <code>baseUrl</code> and <code>paths</code> aliases and supports <code>--ignore-type-cycles</code>.</p>
+        </article>
+        <article class="faq-item">
+          <h3>How does ts-analyzer calculate Cyclomatic Complexity?</h3>
+          <p>It traverses the Abstract Syntax Tree (AST) of each function and adds weight for every branching point including <code>if</code>, <code>else</code>, <code>switch</code> cases, loops such as <code>for</code>/<code>while</code>, and conditional expressions.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Can I run ts-analyzer on JavaScript projects?</h3>
+          <p>Yes. <code>ts-analyzer</code> parses <code>.js</code> and <code>.jsx</code> files to calculate cyclomatic complexity, nesting depth, duplicate code, and dependency metrics. TypeScript-specific checks such as the type safety score are skipped automatically.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Why is static analysis important for TypeScript?</h3>
+          <p>TypeScript compiles down to plain JavaScript and strips type declarations at runtime. Static analysis helps catch structural design bugs, circular dependencies, dead exports, and unsafe typing practices before compilation.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>MIT Licensed &bull; Built by <a href="https://github.com/amir-valizadeh" target="_blank" rel="noopener noreferrer">Amir Valizadeh</a></div>
+      <nav aria-label="Project links">
+        <a href="https://github.com/amir-valizadeh/ts-analyzer" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.npmjs.com/package/ts-analyzer" target="_blank" rel="noopener noreferrer">npm</a>
+        <a href="https://github.com/amir-valizadeh/ts-analyzer/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/amir-valizadeh/ts-analyzer/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
