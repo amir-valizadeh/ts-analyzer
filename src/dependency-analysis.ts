@@ -488,88 +488,274 @@ function extractBindingNames(nameNode: ts.BindingName): Array<{ name: string; no
     return results;
 }
 
+const MAX_CYCLES = 500;
+const MAX_CYCLE_LENGTH = 50;
+
 /**
- * Detects all simple cycles in a directed graph using DFS and deduplicates symmetric cycles.
+ * Detects all elementary (simple) cycles in a directed graph using iterative Tarjan SCC
+ * decomposition followed by Johnson's algorithm (D. B. Johnson, "Finding all the elementary
+ * circuits of a directed graph", 1975). Acyclic graphs finish in O(V + E), and non-trivial SCCs
+ * are enumerated without exponential blowup from acyclic paths.
+ *
+ * When MAX_CYCLE_LENGTH bounds search depth, vertices that cannot lie on a cycle of length at most
+ * MAX_CYCLE_LENGTH through `start` are pruned via forward/reverse BFS, and nodes whose subtree hits
+ * the length limit are unblocked so shorter valid cycles through them are never missed.
+ *
+ * Each cycle is reported once, rotated to start at its smallest vertex and closed (the first
+ * vertex repeated). At most MAX_CYCLES cycles of at most MAX_CYCLE_LENGTH vertices are returned,
+ * sorted by first vertex, then length, then formatted text.
  */
-function detectCycles(
+export function detectCycles(
     graph: Record<string, string[]>,
     runtimeEdges: Set<string>
 ): CircularDependencyCycle[] {
-    const cycles: CircularDependencyCycle[] = [];
-    const seenKeys = new Set<string>();
     const nodes = Object.keys(graph).sort();
+    const index = new Map(nodes.map((name, i) => [name, i]));
+    // Adjacency by vertex index, de-duplicated, ignoring edges to files outside the graph.
+    const adjacency: number[][] = nodes.map(name => {
+        const targets = new Set<number>();
+        for (const neighbor of graph[name] || []) {
+            const target = index.get(neighbor);
+            if (target !== undefined) targets.add(target);
+        }
+        return [...targets];
+    });
 
-    const currentPath: string[] = [];
-    const visitedInPath = new Set<string>();
+    // Iterative Tarjan SCC decomposition to avoid call-stack overflow on deep chains and O(V)
+    // allocations when running on small induced subgraphs.
+    function findSCCs(vertices: Iterable<number>, allowed: (v: number) => boolean): number[][] {
+        let counter = 0;
+        const order = new Map<number, number>();
+        const low = new Map<number, number>();
+        const onStack = new Set<number>();
+        const tarjanStack: number[] = [];
+        const sccs: number[][] = [];
 
-    function dfs(node: string, depth: number): void {
-        if (depth > 50 || cycles.length >= 500) return;
+        for (const root of vertices) {
+            if (order.has(root) || !allowed(root)) continue;
+            const callStack: Array<[number, number]> = [[root, 0]];
+            order.set(root, counter);
+            low.set(root, counter);
+            counter++;
+            tarjanStack.push(root);
+            onStack.add(root);
 
-        const neighbors = graph[node] || [];
-        for (const neighbor of neighbors) {
-            if (visitedInPath.has(neighbor)) {
-                // Cycle detected
-                const cycleStartIndex = currentPath.indexOf(neighbor);
-                if (cycleStartIndex !== -1) {
-                    const rawCycle = [...currentPath.slice(cycleStartIndex), neighbor];
-                    const uniqueVertices = rawCycle.slice(0, -1);
-                    if (uniqueVertices.length > 0) {
-                        // Find minimum vertex to normalize rotation
-                        let minIdx = 0;
-                        for (let i = 1; i < uniqueVertices.length; i++) {
-                            if (uniqueVertices[i] < uniqueVertices[minIdx]) {
-                                minIdx = i;
-                            }
+            while (callStack.length > 0) {
+                const frame = callStack[callStack.length - 1];
+                const v = frame[0];
+                const neighbors = adjacency[v];
+                if (frame[1] < neighbors.length) {
+                    const w = neighbors[frame[1]++];
+                    if (!allowed(w)) continue;
+                    const wOrder = order.get(w);
+                    if (wOrder === undefined) {
+                        order.set(w, counter);
+                        low.set(w, counter);
+                        counter++;
+                        tarjanStack.push(w);
+                        onStack.add(w);
+                        callStack.push([w, 0]);
+                    } else if (onStack.has(w)) {
+                        low.set(v, Math.min(low.get(v)!, wOrder));
+                    }
+                } else {
+                    callStack.pop();
+                    if (callStack.length > 0) {
+                        const parent = callStack[callStack.length - 1][0];
+                        low.set(parent, Math.min(low.get(parent)!, low.get(v)!));
+                    }
+                    if (low.get(v) === order.get(v)) {
+                        const comp: number[] = [];
+                        for (let w = tarjanStack.pop(); w !== undefined; w = tarjanStack.pop()) {
+                            onStack.delete(w);
+                            comp.push(w);
+                            if (w === v) break;
                         }
-                        const rotated = [
-                            ...uniqueVertices.slice(minIdx),
-                            ...uniqueVertices.slice(0, minIdx)
-                        ];
-                        const normalizedCycle = [...rotated, rotated[0]];
-                        const key = normalizedCycle.join(' -> ');
-                        if (!seenKeys.has(key)) {
-                            seenKeys.add(key);
-                            let isTypeOnly = false;
-                            for (let i = 0; i < normalizedCycle.length - 1; i++) {
-                                const edgeKey = `${normalizedCycle[i]}\0${normalizedCycle[i + 1]}`;
-                                if (!runtimeEdges.has(edgeKey)) {
-                                    isTypeOnly = true;
-                                    break;
-                                }
-                            }
-                            cycles.push({
-                                cycle: normalizedCycle,
-                                formattedCycle: key,
-                                length: normalizedCycle.length - 1,
-                                isTypeOnly
-                            });
-                        }
+                        sccs.push(comp);
                     }
                 }
-            } else {
-                visitedInPath.add(neighbor);
-                currentPath.push(neighbor);
-                dfs(neighbor, depth + 1);
-                currentPath.pop();
-                visitedInPath.delete(neighbor);
             }
+        }
+        return sccs;
+    }
+
+    const found: number[][] = [];
+    const isNonTrivial = (comp: number[]): boolean =>
+        comp.length > 1 || (comp.length === 1 && adjacency[comp[0]].includes(comp[0]));
+
+    const topSCCs = findSCCs(nodes.keys(), () => true)
+        .filter(isNonTrivial)
+        .map(comp => comp.sort((a, b) => a - b))
+        .sort((a, b) => a[0] - b[0]);
+
+    for (const scc of topSCCs) {
+        if (found.length >= MAX_CYCLES) break;
+        if (scc.length === 1) {
+            found.push([scc[0]]);
+            continue;
+        }
+
+        const sccSet = new Set(scc);
+        let idx = 0;
+        while (idx < scc.length && found.length < MAX_CYCLES) {
+            const minV = scc[idx];
+            const subSCCs = findSCCs(scc.slice(idx), v => v >= minV && sccSet.has(v)).filter(isNonTrivial);
+            if (subSCCs.length === 0) break;
+
+            let bestComp = subSCCs[0];
+            let bestMin = Math.min(...bestComp);
+            for (let i = 1; i < subSCCs.length; i++) {
+                const candidateMin = Math.min(...subSCCs[i]);
+                if (candidateMin < bestMin) {
+                    bestMin = candidateMin;
+                    bestComp = subSCCs[i];
+                }
+            }
+
+            const start = bestMin;
+            const rawComp = new Set(bestComp);
+
+            // Reverse and forward BFS inside rawComp (capped at MAX_CYCLE_LENGTH) to prune
+            // vertices that cannot lie on any cycle of length <= MAX_CYCLE_LENGTH through `start`.
+            const revAdj = new Map<number, number[]>();
+            for (const v of rawComp) {
+                for (const w of adjacency[v]) {
+                    if (!rawComp.has(w)) continue;
+                    let list = revAdj.get(w);
+                    if (!list) revAdj.set(w, (list = []));
+                    list.push(v);
+                }
+            }
+
+            const distToStart = new Map<number, number>([[start, 0]]);
+            const reverseQueue = [start];
+            for (let qi = 0; qi < reverseQueue.length; qi++) {
+                const cur = reverseQueue[qi];
+                const dist = distToStart.get(cur)!;
+                if (dist >= MAX_CYCLE_LENGTH) continue;
+                for (const prev of revAdj.get(cur) || []) {
+                    if (!distToStart.has(prev)) {
+                        distToStart.set(prev, dist + 1);
+                        reverseQueue.push(prev);
+                    }
+                }
+            }
+
+            const distFromStart = new Map<number, number>([[start, 0]]);
+            const forwardQueue = [start];
+            for (let qi = 0; qi < forwardQueue.length; qi++) {
+                const cur = forwardQueue[qi];
+                const dist = distFromStart.get(cur)!;
+                if (dist >= MAX_CYCLE_LENGTH) continue;
+                for (const next of adjacency[cur]) {
+                    if (rawComp.has(next) && !distFromStart.has(next)) {
+                        distFromStart.set(next, dist + 1);
+                        forwardQueue.push(next);
+                    }
+                }
+            }
+
+            const component = new Set<number>();
+            for (const v of rawComp) {
+                const df = distFromStart.get(v);
+                const dt = distToStart.get(v);
+                if (df !== undefined && dt !== undefined && df + dt <= MAX_CYCLE_LENGTH) {
+                    component.add(v);
+                }
+            }
+
+            if (component.has(start)) {
+                const onPath = new Set<number>();
+                const blocked = new Set<number>();
+                const blockedBy = new Map<number, Set<number>>();
+                const path: number[] = [];
+
+                const unblock = (u: number): void => {
+                    blocked.delete(u);
+                    const waiting = blockedBy.get(u);
+                    if (!waiting) return;
+                    blockedBy.delete(u);
+                    for (const w of waiting) {
+                        if (blocked.has(w)) unblock(w);
+                    }
+                };
+
+                // Returns bitmask: 1 = closed cycle, 2 = branch pruned by MAX_CYCLE_LENGTH.
+                const circuit = (v: number): number => {
+                    let closed = false;
+                    let hitLimit = false;
+                    path.push(v);
+                    onPath.add(v);
+                    const depth = path.length;
+
+                    for (const w of adjacency[v]) {
+                        if (found.length >= MAX_CYCLES) break;
+                        if (!component.has(w)) continue;
+                        if (w === start) {
+                            if (depth <= MAX_CYCLE_LENGTH) found.push([...path]);
+                            closed = true;
+                        } else if (onPath.has(w)) {
+                            continue;
+                        } else if (depth + distToStart.get(w)! > MAX_CYCLE_LENGTH) {
+                            hitLimit = true;
+                        } else if (!blocked.has(w)) {
+                            const res = circuit(w);
+                            if (res & 1) closed = true;
+                            if (res & 2) hitLimit = true;
+                        }
+                    }
+
+                    path.pop();
+                    onPath.delete(v);
+
+                    // Unblock when a cycle closed OR a branch was pruned by MAX_CYCLE_LENGTH so
+                    // shorter valid cycles through `v` are never skipped.
+                    if (closed || hitLimit) {
+                        unblock(v);
+                    } else {
+                        blocked.add(v);
+                        for (const w of adjacency[v]) {
+                            if (!component.has(w)) continue;
+                            let waiting = blockedBy.get(w);
+                            if (!waiting) blockedBy.set(w, (waiting = new Set()));
+                            waiting.add(v);
+                        }
+                    }
+
+                    return (closed ? 1 : 0) | (hitLimit ? 2 : 0);
+                };
+
+                circuit(start);
+            }
+
+            while (idx < scc.length && scc[idx] <= start) idx++;
         }
     }
 
-    for (const startNode of nodes) {
-        visitedInPath.add(startNode);
-        currentPath.push(startNode);
-        dfs(startNode, 1);
-        currentPath.pop();
-        visitedInPath.delete(startNode);
-    }
+    // Johnson's algorithm starts each cycle at its smallest vertex (vertices are visited in
+    // sorted order), so no rotation is needed.
+    const cycles: CircularDependencyCycle[] = found.map(vertices => {
+        const cycle = [...vertices.map(i => nodes[i]), nodes[vertices[0]]];
+        let isTypeOnly = false;
+        for (let i = 0; i < cycle.length - 1; i++) {
+            if (!runtimeEdges.has(`${cycle[i]}\0${cycle[i + 1]}`)) {
+                isTypeOnly = true;
+                break;
+            }
+        }
+        return {
+            cycle,
+            formattedCycle: cycle.join(' -> '),
+            length: vertices.length,
+            isTypeOnly
+        };
+    });
 
-    // Sort cycles deterministically
     cycles.sort((a, b) => {
         if (a.cycle[0] !== b.cycle[0]) {
             return a.cycle[0].localeCompare(b.cycle[0]);
         }
-        return (a.length || a.cycle.length) - (b.length || b.cycle.length);
+        return a.cycle.length - b.cycle.length || a.formattedCycle!.localeCompare(b.formattedCycle!);
     });
 
     return cycles;
