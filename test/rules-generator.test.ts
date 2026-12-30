@@ -83,12 +83,16 @@ describe('rules-generator', () => {
         expect(result.content).toContain('DRY Principle');
         
         // Verify files were actually written
-        const cursorrulesExists = await fs.access(result.cursorrulesPath!).then(() => true).catch(() => false);
-        const claudepromptExists = await fs.access(result.claudepromptPath!).then(() => true).catch(() => false);
+        const cursorrulesPath = result.cursorrulesPath ?? '';
+        const claudepromptPath = result.claudepromptPath ?? '';
+        expect(cursorrulesPath).not.toBe('');
+        expect(claudepromptPath).not.toBe('');
+        const cursorrulesExists = await fs.access(cursorrulesPath).then(() => true).catch(() => false);
+        const claudepromptExists = await fs.access(claudepromptPath).then(() => true).catch(() => false);
         expect(cursorrulesExists).toBe(true);
         expect(claudepromptExists).toBe(true);
 
-        const cursorrulesContent = await fs.readFile(result.cursorrulesPath!, 'utf8');
+        const cursorrulesContent = await fs.readFile(cursorrulesPath, 'utf8');
         expect(cursorrulesContent).toBe(result.content);
     });
 });

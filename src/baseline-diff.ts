@@ -1,4 +1,4 @@
-import type { ProjectStats } from './index.js';
+import type { ProjectStats } from './types.js';
 
 export interface BaselineDiff {
     typeSafetyScoreDelta: number; // e.g. +2.5 or -3.0

@@ -1,31 +1,15 @@
-import type { ProjectStats } from './index.js';
+import type {
+    ProjectStats,
+    QualityGateThresholds,
+    QualityGateViolation,
+    QualityGateResult
+} from './types.js';
 
-export interface QualityGateThresholds {
-    minTypeSafetyScore?: number;
-    minTypeCoverage?: number;
-    maxAvgComplexity?: number;
-    maxFunctionComplexity?: number;
-    failOnCircular?: boolean;
-    failOnDeadCode?: boolean;
-    maxDuplicateLines?: number;
-    maxDuplicateClones?: number;
-    maxGodFiles?: number;
-    maxCallbackHell?: number;
-}
-
-export interface QualityGateViolation {
-    rule: string;
-    expected: string;
-    actual: string;
-    severity: 'error' | 'warning';
-}
-
-export interface QualityGateResult {
-    passed: boolean;
-    thresholds: QualityGateThresholds;
-    violations: QualityGateViolation[];
-    summaryMarkdown: string; // Formatted for $GITHUB_STEP_SUMMARY
-}
+export type {
+    QualityGateThresholds,
+    QualityGateViolation,
+    QualityGateResult
+};
 
 interface RuleCheck {
     rule: keyof QualityGateThresholds;

@@ -156,15 +156,15 @@ describe('calculateProjectTypeSafety', () => {
             expect(metrics.tsFileCount).toBe(2);
             expect(metrics.totalAnyCount).toBe(2);
             expect(metrics.tsPercentage).toBe('100.0');
-            expect(metrics.worstFiles).toBeDefined();
-            expect(metrics.worstFiles).toHaveLength(2);
+            const worstFiles = metrics.worstFiles ?? [];
+            expect(worstFiles).toHaveLength(2);
             // Worst file (lowest safety score) should be first
-            expect(metrics.worstFiles![0].file).toBe('temp_s_test2.tsx');
-            expect(metrics.worstFiles![0].anyCount).toBe(2);
-            expect(metrics.worstFiles![0].typeAssertions).toBe(1);
-            expect(metrics.worstFiles![0].nonNullAssertions).toBe(1);
-            expect(metrics.worstFiles![0].typeSafetyScore).toBeLessThan(metrics.worstFiles![1].typeSafetyScore);
-            expect(metrics.worstFiles![1].file).toBe('temp_s_test1.ts');
+            expect(worstFiles[0]?.file).toBe('temp_s_test2.tsx');
+            expect(worstFiles[0]?.anyCount).toBe(2);
+            expect(worstFiles[0]?.typeAssertions).toBe(1);
+            expect(worstFiles[0]?.nonNullAssertions).toBe(1);
+            expect(worstFiles[0]?.typeSafetyScore).toBeLessThan(worstFiles[1]?.typeSafetyScore ?? 0);
+            expect(worstFiles[1]?.file).toBe('temp_s_test1.ts');
         } finally {
             try { await fs.unlink(tempPath1); } catch (e) {}
             try { await fs.unlink(tempPath2); } catch (e) {}

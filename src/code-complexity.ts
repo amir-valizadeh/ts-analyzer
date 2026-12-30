@@ -4,21 +4,23 @@ import path from 'path';
 import * as espree from 'espree';
 import * as estraverse from 'estraverse';
 import * as ts from 'typescript';
-import { Node as EstreeNode } from 'estree';
+import type { Node as EstreeNode } from 'estree';
 
-// Define our own simplified Node interface
-interface CustomNode {
+interface AstNode {
   type: string;
-  body?: any;
-  loc?: { start: { line: number }, end: { line: number } };
-  params?: any[];
+  body?: AstNode | AstNode[];
+  loc?: { start: { line: number }; end: { line: number } };
+  params?: AstNode[];
   id?: { name: string };
   operator?: string;
+  value?: unknown;
+  complexity?: number;
+  nestingDepth?: number;
 }
 
 interface SimplifiedProgram {
-  type: string;
-  body: any[];
+  type: 'Program';
+  body: AstNode[];
 }
 
 interface FunctionData {
@@ -100,11 +102,11 @@ export interface CodeComplexityMetrics {
 }
 
 // Calculate cyclomatic complexity
-function calculateCyclomaticComplexity(ast: any): number {
+function calculateCyclomaticComplexity(ast: AstNode): number {
   let complexity = 1; // Start with 1 (one path through the function)
 
-  estraverse.traverse(ast, {
-    enter(node: any) {
+  estraverse.traverse(ast as EstreeNode, {
+    enter(node: EstreeNode) {
       // Count conditional statements and operators that create new paths
       switch (node.type) {
         case 'IfStatement':
@@ -130,12 +132,12 @@ function calculateCyclomaticComplexity(ast: any): number {
 }
 
 // Calculate nesting depth
-function calculateNestingDepth(ast: any): number {
+function calculateNestingDepth(ast: AstNode): number {
   let maxDepth = 0;
   let currentDepth = 0;
 
-  estraverse.traverse(ast, {
-    enter(node: any) {
+  estraverse.traverse(ast as EstreeNode, {
+    enter(node: EstreeNode) {
       // Count nesting for blocks and control structures
       switch (node.type) {
         case 'BlockStatement':
@@ -152,7 +154,7 @@ function calculateNestingDepth(ast: any): number {
           break;
       }
     },
-    leave(node: any) {
+    leave(node: EstreeNode) {
       // Decrement depth when leaving a block
       switch (node.type) {
         case 'BlockStatement':
@@ -174,11 +176,12 @@ function calculateNestingDepth(ast: any): number {
 }
 
 // Find function declarations and calculate their metrics
-function analyzeFunctions(ast: any): FunctionData[] {
+function analyzeFunctions(ast: AstNode): FunctionData[] {
   const functions: FunctionData[] = [];
 
-  estraverse.traverse(ast, {
-    enter(node: any) {
+  estraverse.traverse(ast as EstreeNode, {
+    enter(rawNode: EstreeNode) {
+      const node = rawNode as AstNode;
       if (node.type === 'FunctionDeclaration' ||
         node.type === 'FunctionExpression' ||
         node.type === 'ArrowFunctionExpression') {
@@ -187,13 +190,13 @@ function analyzeFunctions(ast: any): FunctionData[] {
         if (!node.body) return;
 
         // Get the function's source code
-        let functionAst = node;
-        if (node.type === 'ArrowFunctionExpression' && node.body.type !== 'BlockStatement') {
+        let functionAst: AstNode = node;
+        if (node.type === 'ArrowFunctionExpression' && !Array.isArray(node.body) && node.body.type !== 'BlockStatement') {
           functionAst = {
             type: 'ArrowFunctionExpression',
             body: {
               type: 'BlockStatement',
-              body: [{ type: 'ReturnStatement', argument: node.body }]
+              body: [{ type: 'ReturnStatement', body: node.body }]
             }
           };
         }
@@ -317,12 +320,12 @@ function parseTypeScriptFile(content: string): SimplifiedProgram {
           fnName = ts.isIdentifier(node.parent.name) ? node.parent.name.text : node.parent.name.getText(sourceFile);
         }
 
-        const functionNode: any = {
+        const functionNode: AstNode = {
           type: ts.isFunctionDeclaration(node) ? 'FunctionDeclaration' :
             ts.isArrowFunction(node) ? 'ArrowFunctionExpression' : 'FunctionExpression',
           id: fnName ? { name: fnName } : undefined,
-          params: node.parameters ? node.parameters.map(() => ({})) : [],
-          body: { type: 'BlockStatement', body: [] as any[] },
+          params: node.parameters ? node.parameters.map(() => ({ type: 'Identifier' })) : [],
+          body: { type: 'BlockStatement', body: [] },
           loc: {
             start: { line: startLine },
             end: { line: endLine }
@@ -352,7 +355,7 @@ export async function analyzeFileComplexity(filePath: string): Promise<FileCompl
     const extension = path.extname(filePath);
 
     // Choose the appropriate parser based on file extension
-    let ast: any;
+    let ast: AstNode;
 
     if (extension === '.ts' || extension === '.tsx') {
       // Use TypeScript parser for .ts and .tsx files
@@ -360,17 +363,18 @@ export async function analyzeFileComplexity(filePath: string): Promise<FileCompl
     } else {
       // Use espree for JavaScript files
       try {
-        const parserOptions = {
+        const parserOptions: espree.Options = {
           ecmaVersion: 2022,
           sourceType: 'module',
+          loc: true,
           ecmaFeatures: {
             jsx: extension === '.jsx'
           }
         };
 
-        ast = espree.parse(content, parserOptions as any);
+        ast = espree.parse(content, parserOptions) as AstNode;
       } catch (parseError) {
-        console.error(`Parsing error in ${filePath}: ${(parseError as Error).message}`);
+        console.error(`Parsing error in ${filePath}: ${parseError instanceof Error ? parseError.message : String(parseError)}`);
         return {
           avgComplexity: '0',
           maxComplexity: 0,
@@ -407,8 +411,9 @@ export async function analyzeFileComplexity(filePath: string): Promise<FileCompl
     });
 
     let magicNumbers = 0;
-    estraverse.traverse(ast, {
-      enter(node: any) {
+    estraverse.traverse(ast as EstreeNode, {
+      enter(rawNode: EstreeNode) {
+        const node = rawNode as AstNode;
         if (node.type === 'Literal' && typeof node.value === 'number') {
           // A magic number could be considered > 10
           if (node.value > 10 || node.value < -10) {
@@ -577,10 +582,12 @@ export async function calculateProjectComplexity(projectPath: string, fileList: 
       });
 
       if (fn.hash) {
-        if (!globalFunctionHashes.has(fn.hash)) {
-          globalFunctionHashes.set(fn.hash, []);
+        let entries = globalFunctionHashes.get(fn.hash);
+        if (!entries) {
+          entries = [];
+          globalFunctionHashes.set(fn.hash, entries);
         }
-        globalFunctionHashes.get(fn.hash)!.push({
+        entries.push({
           filePath: file,
           startLine: fn.startLine,
           endLine: fn.endLine,

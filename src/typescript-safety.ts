@@ -181,7 +181,7 @@ export async function analyzeTypeScriptSafety(filePath: string, precomputedTscon
             }
 
             // Check for type assertions
-            if (ts.isAsExpression(node) || (ts as any).isTypeAssertion?.(node)) {
+            if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
                 metrics.typeAssertions++;
             }
 

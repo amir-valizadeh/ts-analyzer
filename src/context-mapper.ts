@@ -15,20 +15,18 @@ export interface FileContext {
     exports: ExportInfo[];
 }
 
+function getNodeModifiers(node: ts.Node): readonly ts.ModifierLike[] | undefined {
+    return ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined;
+}
+
 function isExported(node: ts.Node): boolean {
-    const modifiers = (node as any).modifiers;
-    if (modifiers) {
-        return modifiers.some((m: any) => m.kind === ts.SyntaxKind.ExportKeyword);
-    }
-    return false;
+    const modifiers = getNodeModifiers(node);
+    return modifiers ? modifiers.some(m => m.kind === ts.SyntaxKind.ExportKeyword) : false;
 }
 
 function isDefaultExport(node: ts.Node): boolean {
-    const modifiers = (node as any).modifiers;
-    if (modifiers) {
-        return modifiers.some((m: any) => m.kind === ts.SyntaxKind.DefaultKeyword);
-    }
-    return false;
+    const modifiers = getNodeModifiers(node);
+    return modifiers ? modifiers.some(m => m.kind === ts.SyntaxKind.DefaultKeyword) : false;
 }
 
 function getFunctionSignature(node: ts.FunctionDeclaration | ts.MethodDeclaration | ts.ConstructorDeclaration): string {
@@ -50,8 +48,8 @@ function getClassSignature(node: ts.ClassDeclaration): { signature: string; memb
     const members: string[] = [];
     
     node.members.forEach(member => {
-        const modifiers = (member as any).modifiers;
-        const isPrivate = modifiers?.some((m: any) => 
+        const modifiers = getNodeModifiers(member);
+        const isPrivate = modifiers?.some(m =>
             m.kind === ts.SyntaxKind.PrivateKeyword || m.kind === ts.SyntaxKind.ProtectedKeyword
         );
         if (isPrivate) return;
@@ -229,8 +227,8 @@ export async function analyzeFileContext(filePath: string): Promise<FileContext>
                         exportedNames.add(exportedName);
                         
                         // If we have a local declaration, map it to the exported name
-                        if (localDecls.has(localName)) {
-                            const localInfo = localDecls.get(localName)!;
+                        const localInfo = localDecls.get(localName);
+                        if (localInfo) {
                             localDecls.set(exportedName, {
                                 ...localInfo,
                                 name: exportedName
@@ -255,17 +253,20 @@ export async function analyzeFileContext(filePath: string): Promise<FileContext>
 
         // Add all explicitly named exports
         exportedNames.forEach(name => {
-            if (name !== defaultExportName && localDecls.has(name)) {
-                exportsList.push(localDecls.get(name)!);
+            const info = localDecls.get(name);
+            if (name !== defaultExportName && info) {
+                exportsList.push(info);
             }
         });
 
         // If there's a default export mapping to a local declaration
-        if (defaultExportName && defaultExportName !== 'default' && localDecls.has(defaultExportName)) {
-            const info = localDecls.get(defaultExportName)!;
+        const defaultInfo = defaultExportName && defaultExportName !== 'default'
+            ? localDecls.get(defaultExportName)
+            : undefined;
+        if (defaultInfo) {
             exportsList.push({
-                ...info,
-                name: `default (${info.name})`
+                ...defaultInfo,
+                name: `default (${defaultInfo.name})`
             });
         } else if (defaultExportName && defaultExportName !== 'default' && exportsList.every(e => e.name !== 'default')) {
             exportsList.push({
@@ -334,14 +335,19 @@ export async function generateContextOutline(projectPath: string, filePaths: str
     return output;
 }
 
+interface DirTree {
+    [key: string]: DirTree | null;
+}
+
 function buildDirectoryTree(files: string[]): string[] {
-    const tree: any = {};
+    const tree: DirTree = {};
 
     // Build nested object structure
     files.forEach(file => {
         const parts = file.split(path.sep);
-        let current = tree;
+        let current: DirTree | null = tree;
         parts.forEach((part, index) => {
+            if (!current) return;
             if (!current[part]) {
                 current[part] = index === parts.length - 1 ? null : {};
             }
@@ -351,7 +357,7 @@ function buildDirectoryTree(files: string[]): string[] {
 
     const lines: string[] = [];
 
-    function traverseTree(obj: any, prefix = ''): void {
+    function traverseTree(obj: DirTree | null, prefix = ''): void {
         if (!obj) return;
         const keys = Object.keys(obj).sort((a, b) => {
             // Put directories first, then files
@@ -365,13 +371,14 @@ function buildDirectoryTree(files: string[]): string[] {
         keys.forEach((key, index) => {
             const isLast = index === keys.length - 1;
             const marker = isLast ? '└── ' : '├── ';
-            const isDir = obj[key] !== null;
+            const child = obj[key];
+            const isDir = child !== null;
             
             lines.push(`${prefix}${marker}${key}${isDir ? '/' : ''}`);
             
             if (isDir) {
                 const nextPrefix = prefix + (isLast ? '    ' : '│   ');
-                traverseTree(obj[key], nextPrefix);
+                traverseTree(child, nextPrefix);
             }
         });
     }

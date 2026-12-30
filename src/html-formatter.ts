@@ -1,6 +1,4 @@
-import { ProjectStats, QualityGateResult } from './index.js';
-import process from 'process';
-import path from 'path';
+import type { ProjectStats, QualityGateResult } from './types.js';
 
 function escapeHtml(value: unknown): string {
     return String(value ?? '')
@@ -12,30 +10,33 @@ function escapeHtml(value: unknown): string {
 }
 
 export function generateHtmlReport(stats: ProjectStats): string {
-    const isSafetyAvailable = !!stats.typescriptSafety;
-    const isComplexityAvailable = !!stats.codeComplexity;
-    const isDependenciesAvailable = !!stats.dependencies;
+    const safety = stats.typescriptSafety;
+    const complexity = stats.codeComplexity;
+    const deps = stats.dependencies;
+    const isSafetyAvailable = safety !== null;
+    const isComplexityAvailable = complexity !== null;
+    const isDependenciesAvailable = deps !== null;
     
     // Calculate color classes based on thresholds
-    const typeCoverageVal = isSafetyAvailable ? parseFloat(stats.typescriptSafety!.avgTypeCoverage) : 0;
+    const typeCoverageVal = safety ? parseFloat(safety.avgTypeCoverage) : 0;
     const typeCoverageClass = typeCoverageVal < 80 ? 'warning' : 'success';
     
-    const safetyScoreVal = isSafetyAvailable ? stats.typescriptSafety!.avgTypeSafetyScore : 0;
+    const safetyScoreVal = safety ? safety.avgTypeSafetyScore : 0;
     const safetyScoreClass = safetyScoreVal < 80 ? 'warning' : 'success';
 
-    const avgComplexityVal = isComplexityAvailable ? parseFloat(stats.codeComplexity!.avgComplexity) : 0;
+    const avgComplexityVal = complexity ? parseFloat(complexity.avgComplexity) : 0;
     const avgComplexityClass = avgComplexityVal > 5 ? 'warning' : 'success';
 
-    const maxComplexityVal = isComplexityAvailable ? stats.codeComplexity!.maxComplexity : 0;
+    const maxComplexityVal = complexity ? complexity.maxComplexity : 0;
     const maxComplexityClass = maxComplexityVal > 15 ? 'danger' : 'success';
 
-    const complexFilesVal = isComplexityAvailable ? stats.codeComplexity!.complexFiles : 0;
+    const complexFilesVal = complexity ? complexity.complexFiles : 0;
     const complexFilesClass = complexFilesVal > 0 ? 'danger' : 'success';
 
-    const circularCount = isDependenciesAvailable ? stats.dependencies!.circularDependencyCount : 0;
+    const circularCount = deps ? deps.circularDependencyCount : 0;
     const circularClass = circularCount > 0 ? 'danger' : 'success';
 
-    const unusedCount = isDependenciesAvailable ? stats.dependencies!.unusedExportCount : 0;
+    const unusedCount = deps ? deps.unusedExportCount : 0;
     const unusedClass = unusedCount > 0 ? 'warning' : 'success';
 
     const generationDate = new Date();
@@ -328,7 +329,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
       "author": {
         "@type": "SoftwareApplication",
         "name": "ts-analyzer",
-        "softwareVersion": "2.1.2",
+        "softwareVersion": "2.2.0",
         "url": "https://github.com/amir-valizadeh/ts-analyzer",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-platform"
@@ -408,36 +409,36 @@ export function generateHtmlReport(stats: ProjectStats): string {
                 </div>
             </section>
 
-            ${isSafetyAvailable ? `
+            ${safety ? `
                 <!-- TypeScript Safety Metrics -->
                 <section aria-labelledby="safety-heading">
                     <h2 id="safety-heading">TypeScript Safety</h2>
                     <div class="grid">
                         <div class="card">
                             <h3>Type Coverage</h3>
-                            <div class="value">${stats.typescriptSafety!.avgTypeCoverage}%</div>
+                            <div class="value">${safety.avgTypeCoverage}%</div>
                             <div class="progress-container">
                                 <div class="progress-bar" role="progressbar" aria-valuenow="${typeCoverageVal}" aria-valuemin="0" aria-valuemax="100" aria-label="Type Coverage">
-                                    <div class="progress ${typeCoverageClass}" style="width: ${stats.typescriptSafety!.avgTypeCoverage}%"></div>
+                                    <div class="progress ${typeCoverageClass}" style="width: ${safety.avgTypeCoverage}%"></div>
                                 </div>
                             </div>
                         </div>
                         <div class="card">
                             <h3>Type Safety Score</h3>
-                            <div class="value">${stats.typescriptSafety!.avgTypeSafetyScore}<span style="font-size: 16px; color: var(--text-muted); font-weight: 500;"> / 100</span></div>
+                            <div class="value">${safety.avgTypeSafetyScore}<span style="font-size: 16px; color: var(--text-muted); font-weight: 500;"> / 100</span></div>
                             <div class="progress-container">
                                 <div class="progress-bar" role="progressbar" aria-valuenow="${safetyScoreVal}" aria-valuemin="0" aria-valuemax="100" aria-label="Type Safety Score">
-                                    <div class="progress ${safetyScoreClass}" style="width: ${stats.typescriptSafety!.avgTypeSafetyScore}%"></div>
+                                    <div class="progress ${safetyScoreClass}" style="width: ${safety.avgTypeSafetyScore}%"></div>
                                 </div>
                             </div>
                         </div>
                         <div class="card">
                             <h3>'any' Type Usage</h3>
-                            <div class="value ${stats.typescriptSafety!.totalAnyCount > 10 ? 'text-danger' : 'text-success'}">${stats.formatNumber(stats.typescriptSafety!.totalAnyCount)}</div>
+                            <div class="value ${safety.totalAnyCount > 10 ? 'text-danger' : 'text-success'}">${stats.formatNumber(safety.totalAnyCount)}</div>
                         </div>
                     </div>
 
-                    ${stats.typescriptSafety!.worstFiles && stats.typescriptSafety!.worstFiles.length > 0 ? `
+                    ${safety.worstFiles && safety.worstFiles.length > 0 ? `
                         <div style="margin-top: 24px;">
                             <h3 style="margin-bottom: 12px; font-size: 16px; font-weight: 600; color: var(--text-main);">🔍 Lowest Type-Safety Files (Top Hotspots)</h3>
                             <div class="table-responsive">
@@ -453,7 +454,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${stats.typescriptSafety!.worstFiles.slice(0, 10).map(item => `
+                                        ${safety.worstFiles.slice(0, 10).map(item => `
                                             <tr>
                                                 <td><span class="extension-badge">${escapeHtml(item.file)}</span></td>
                                                 <td><span class="badge ${item.typeSafetyScore < 70 ? 'danger' : item.typeSafetyScore < 85 ? 'warning' : 'success'}">${item.typeSafetyScore}/100</span></td>
@@ -471,26 +472,26 @@ export function generateHtmlReport(stats: ProjectStats): string {
                 </section>
             ` : ''}
 
-            ${isComplexityAvailable ? `
+            ${complexity ? `
                 <!-- Code Complexity & Anti-Patterns -->
                 <section aria-labelledby="complexity-heading">
                     <h2 id="complexity-heading">Code Complexity</h2>
                     <div class="grid">
                         <div class="card">
                             <h3>Average Complexity</h3>
-                            <div class="value ${avgComplexityClass === 'warning' ? 'text-warning' : 'text-success'}">${stats.codeComplexity!.avgComplexity}</div>
+                            <div class="value ${avgComplexityClass === 'warning' ? 'text-warning' : 'text-success'}">${complexity.avgComplexity}</div>
                         </div>
                         <div class="card">
                             <h3>Max Complexity</h3>
-                            <div class="value ${maxComplexityClass === 'danger' ? 'text-danger' : 'text-success'}">${stats.formatNumber(stats.codeComplexity!.maxComplexity)}</div>
+                            <div class="value ${maxComplexityClass === 'danger' ? 'text-danger' : 'text-success'}">${stats.formatNumber(complexity.maxComplexity)}</div>
                         </div>
                         <div class="card">
                             <h3>Complex Files</h3>
-                            <div class="value ${complexFilesClass === 'danger' ? 'text-danger' : 'text-success'}">${stats.formatNumber(stats.codeComplexity!.complexFiles)}</div>
+                            <div class="value ${complexFilesClass === 'danger' ? 'text-danger' : 'text-success'}">${stats.formatNumber(complexity.complexFiles)}</div>
                         </div>
                     </div>
 
-                    ${stats.codeComplexity!.topComplexFunctions && stats.codeComplexity!.topComplexFunctions.length > 0 ? `
+                    ${complexity.topComplexFunctions && complexity.topComplexFunctions.length > 0 ? `
                         <div style="margin-top: 24px;">
                             <h3 style="margin-bottom: 12px; font-size: 16px; font-weight: 600; color: var(--text-main);">🔥 Top Complex Functions</h3>
                             <div class="table-responsive">
@@ -507,7 +508,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${stats.codeComplexity!.topComplexFunctions.slice(0, 10).map(fn => `
+                                        ${complexity.topComplexFunctions.slice(0, 10).map(fn => `
                                             <tr>
                                                 <td><span class="extension-badge">${escapeHtml(fn.file)}</span></td>
                                                 <td>${fn.startLine}</td>
@@ -530,54 +531,54 @@ export function generateHtmlReport(stats: ProjectStats): string {
                     <div class="grid">
                         <div class="card">
                             <h3>Callback Hell</h3>
-                            <div class="value">${stats.formatNumber(stats.codeComplexity!.codeSmells.callbackHell)}</div>
+                            <div class="value">${stats.formatNumber(complexity.codeSmells.callbackHell)}</div>
                             <div style="margin-top: 12px;">
-                                <span class="badge ${stats.codeComplexity!.codeSmells.callbackHell > 0 ? 'danger' : 'success'}">
-                                    ${stats.codeComplexity!.codeSmells.callbackHell > 0 ? 'Action Needed' : 'Passed'}
+                                <span class="badge ${complexity.codeSmells.callbackHell > 0 ? 'danger' : 'success'}">
+                                    ${complexity.codeSmells.callbackHell > 0 ? 'Action Needed' : 'Passed'}
                                 </span>
                             </div>
                         </div>
                         <div class="card">
                             <h3>God Files (> 500 lines)</h3>
-                            <div class="value">${stats.formatNumber(stats.codeComplexity!.codeSmells.godFiles)}</div>
+                            <div class="value">${stats.formatNumber(complexity.codeSmells.godFiles)}</div>
                             <div style="margin-top: 12px;">
-                                <span class="badge ${stats.codeComplexity!.codeSmells.godFiles > 0 ? 'danger' : 'success'}">
-                                    ${stats.codeComplexity!.codeSmells.godFiles > 0 ? 'Refactor Recommended' : 'Passed'}
+                                <span class="badge ${complexity.codeSmells.godFiles > 0 ? 'danger' : 'success'}">
+                                    ${complexity.codeSmells.godFiles > 0 ? 'Refactor Recommended' : 'Passed'}
                                 </span>
                             </div>
                         </div>
                         <div class="card">
                             <h3>Excessive Params (> 4)</h3>
-                            <div class="value">${stats.formatNumber(stats.codeComplexity!.codeSmells.excessiveParameters)}</div>
+                            <div class="value">${stats.formatNumber(complexity.codeSmells.excessiveParameters)}</div>
                             <div style="margin-top: 12px;">
-                                <span class="badge ${stats.codeComplexity!.codeSmells.excessiveParameters > 0 ? 'danger' : 'success'}">
-                                    ${stats.codeComplexity!.codeSmells.excessiveParameters > 0 ? 'Action Needed' : 'Passed'}
+                                <span class="badge ${complexity.codeSmells.excessiveParameters > 0 ? 'danger' : 'success'}">
+                                    ${complexity.codeSmells.excessiveParameters > 0 ? 'Action Needed' : 'Passed'}
                                 </span>
                             </div>
                         </div>
                         <div class="card">
                             <h3>Magic Numbers</h3>
-                            <div class="value">${stats.formatNumber(stats.codeComplexity!.codeSmells.magicNumbers)}</div>
+                            <div class="value">${stats.formatNumber(complexity.codeSmells.magicNumbers)}</div>
                             <div style="margin-top: 12px;">
-                                <span class="badge ${stats.codeComplexity!.codeSmells.magicNumbers > 0 ? 'warning' : 'success'}">
-                                    ${stats.codeComplexity!.codeSmells.magicNumbers > 0 ? 'Review Needed' : 'Passed'}
+                                <span class="badge ${complexity.codeSmells.magicNumbers > 0 ? 'warning' : 'success'}">
+                                    ${complexity.codeSmells.magicNumbers > 0 ? 'Review Needed' : 'Passed'}
                                 </span>
                             </div>
                         </div>
-                        ${stats.codeComplexity!.duplicateCode ? `
+                        ${complexity.duplicateCode ? `
                         <div class="card">
                             <h3>Duplicate Code</h3>
-                            <div class="value">${stats.formatNumber(stats.codeComplexity!.duplicateCode.totalDuplicateLines)} <span style="font-size: 14px; font-weight: 500; color: var(--text-muted)">lines</span></div>
+                            <div class="value">${stats.formatNumber(complexity.duplicateCode.totalDuplicateLines)} <span style="font-size: 14px; font-weight: 500; color: var(--text-muted)">lines</span></div>
                             <div style="margin-top: 12px;">
-                                <span class="badge ${stats.codeComplexity!.duplicateCode.totalDuplicateLines > 0 ? 'danger' : 'success'}">
-                                    ${stats.codeComplexity!.duplicateCode.totalDuplicateLines > 0 ? 'Duplicates Found' : 'Passed'}
+                                <span class="badge ${complexity.duplicateCode.totalDuplicateLines > 0 ? 'danger' : 'success'}">
+                                    ${complexity.duplicateCode.totalDuplicateLines > 0 ? 'Duplicates Found' : 'Passed'}
                                 </span>
                             </div>
                         </div>
                         ` : ''}
                     </div>
 
-                    ${stats.codeComplexity!.godFileList && stats.codeComplexity!.godFileList.length > 0 ? `
+                    ${complexity.godFileList && complexity.godFileList.length > 0 ? `
                         <div style="margin-top: 24px;">
                             <h3 style="margin-bottom: 12px; font-size: 16px; font-weight: 600; color: var(--danger-text);">⚠️ God Files (> 500 Lines)</h3>
                             <div class="table-responsive">
@@ -589,7 +590,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${stats.codeComplexity!.godFileList.slice(0, 10).map(gf => `
+                                        ${complexity.godFileList.slice(0, 10).map(gf => `
                                             <tr>
                                                 <td><span class="extension-badge">${escapeHtml(gf.file)}</span></td>
                                                 <td><span class="badge danger">${gf.lines} lines</span></td>
@@ -601,7 +602,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                         </div>
                     ` : ''}
 
-                    ${stats.codeComplexity!.duplicateCode?.clones && stats.codeComplexity!.duplicateCode.clones.length > 0 ? `
+                    ${complexity.duplicateCode?.clones && complexity.duplicateCode.clones.length > 0 ? `
                         <div style="margin-top: 24px;">
                             <h3 style="margin-bottom: 12px; font-size: 16px; font-weight: 600; color: var(--danger-text);">👯 Duplicate Code Clones</h3>
                             <div class="table-responsive">
@@ -614,7 +615,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${stats.codeComplexity!.duplicateCode.clones.slice(0, 10).map((clone, idx) => `
+                                        ${complexity.duplicateCode.clones.slice(0, 10).map((clone, idx) => `
                                             <tr>
                                                 <td>${idx + 1}</td>
                                                 <td>${clone.instances.map(inst => `<code style="font-family: monospace; font-size: 13px;">${escapeHtml(inst.filePath)}:${inst.startLine}-${inst.endLine} (${escapeHtml(inst.functionName)})</code>`).join(' &harr; ')}</td>
@@ -629,14 +630,14 @@ export function generateHtmlReport(stats: ProjectStats): string {
                 </section>
             ` : ''}
 
-            ${isDependenciesAvailable ? `
+            ${deps ? `
                 <!-- Dependencies & Architecture Health -->
                 <section aria-labelledby="dependencies-heading">
                     <h2 id="dependencies-heading">Dependencies & Architecture Health</h2>
                     <div class="grid">
                         <div class="card">
                             <h3>Modules Analyzed</h3>
-                            <div class="value text-primary">${stats.formatNumber(stats.dependencies!.totalFilesAnalyzed)}</div>
+                            <div class="value text-primary">${stats.formatNumber(deps.totalFilesAnalyzed)}</div>
                             <div style="margin-top: 12px;">
                                 <span class="badge success">Analyzed</span>
                             </div>
@@ -661,7 +662,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                         </div>
                     </div>
 
-                    ${stats.dependencies!.circularDependencies.length > 0 ? `
+                    ${deps.circularDependencies.length > 0 ? `
                         <div style="margin-top: 24px;">
                             <h3 style="margin-bottom: 8px; font-size: 16px; font-weight: 600; color: var(--danger-text);">⚠️ Circular Dependency Cycles</h3>
                             <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 14px;">
@@ -677,7 +678,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${stats.dependencies!.circularDependencies.map((cycle, idx) => `
+                                        ${deps.circularDependencies.map((cycle, idx) => `
                                             <tr>
                                                 <td>${idx + 1}</td>
                                                 <td>
@@ -693,7 +694,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                         </div>
                     ` : ''}
 
-                    ${stats.dependencies!.unusedExports.length > 0 ? `
+                    ${deps.unusedExports.length > 0 ? `
                         <div style="margin-top: 24px;">
                             <h3 style="margin-bottom: 8px; font-size: 16px; font-weight: 600; color: var(--warning-text);">⚠️ Unused / Dead Exports</h3>
                             <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 14px;">
@@ -709,7 +710,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${stats.dependencies!.unusedExports.slice(0, 50).map(item => `
+                                        ${deps.unusedExports.slice(0, 50).map(item => `
                                             <tr>
                                                 <td><span class="extension-badge">${escapeHtml(item.file)}</span></td>
                                                 <td>${item.line}</td>
@@ -718,9 +719,9 @@ export function generateHtmlReport(stats: ProjectStats): string {
                                         `).join('')}
                                     </tbody>
                                 </table>
-                                ${stats.dependencies!.unusedExports.length > 50 ? `
+                                ${deps.unusedExports.length > 50 ? `
                                     <div style="padding: 12px 20px; font-size: 13px; color: var(--text-muted); background: var(--bg-card); border-top: 1px solid var(--border);">
-                                        Showing top 50 of ${stats.dependencies!.unusedExports.length} unused exports.
+                                        Showing top 50 of ${deps.unusedExports.length} unused exports.
                                     </div>
                                 ` : ''}
                             </div>

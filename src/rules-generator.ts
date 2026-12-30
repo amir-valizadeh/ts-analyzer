@@ -1,7 +1,7 @@
 // src/rules-generator.ts
 import fs from 'fs/promises';
 import path from 'path';
-import { ProjectStats } from './index.js';
+import type { ProjectStats } from './types.js';
 
 export interface RulesGeneratorOptions {
     outputFormat?: 'cursorrules' | 'claudeprompt' | 'both';
