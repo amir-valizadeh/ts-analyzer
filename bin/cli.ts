@@ -69,12 +69,50 @@ interface StatsWithDiff extends ProjectStats {
     baselineDiff?: BaselineDiff;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readStringArray(value: unknown): string[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    return value.filter((item): item is string => typeof item === 'string');
+}
+
 function loadConfig(dir: string): ConfigOptions {
     try {
         const configPath = path.resolve(dir, 'ts-analyzer.config.json');
         if (!fs.existsSync(configPath)) return {};
         const parsed: unknown = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-        return parsed && typeof parsed === 'object' ? (parsed as ConfigOptions) : {};
+        if (!isRecord(parsed)) return {};
+        const config: ConfigOptions = {};
+        if (typeof parsed.format === 'string') config.format = parsed.format;
+        if (typeof parsed.color === 'boolean') config.color = parsed.color;
+        if (typeof parsed.safety === 'boolean') config.safety = parsed.safety;
+        if (typeof parsed.complexity === 'boolean') config.complexity = parsed.complexity;
+        if (typeof parsed.dependencies === 'boolean') config.dependencies = parsed.dependencies;
+        if (typeof parsed.ignoreTypeCycles === 'boolean') config.ignoreTypeCycles = parsed.ignoreTypeCycles;
+        const exclude = readStringArray(parsed.exclude);
+        if (exclude) config.exclude = exclude;
+        const include = readStringArray(parsed.include);
+        if (include) config.include = include;
+        const entryPoints = readStringArray(parsed.entryPoints);
+        if (entryPoints) config.entryPoints = entryPoints;
+        if (isRecord(parsed.qualityGate)) {
+            const qg: QualityGateThresholds = {};
+            const g = parsed.qualityGate;
+            if (typeof g.minTypeSafetyScore === 'number') qg.minTypeSafetyScore = g.minTypeSafetyScore;
+            if (typeof g.minTypeCoverage === 'number') qg.minTypeCoverage = g.minTypeCoverage;
+            if (typeof g.maxAvgComplexity === 'number') qg.maxAvgComplexity = g.maxAvgComplexity;
+            if (typeof g.maxFunctionComplexity === 'number') qg.maxFunctionComplexity = g.maxFunctionComplexity;
+            if (typeof g.failOnCircular === 'boolean') qg.failOnCircular = g.failOnCircular;
+            if (typeof g.failOnDeadCode === 'boolean') qg.failOnDeadCode = g.failOnDeadCode;
+            if (typeof g.maxDuplicateLines === 'number') qg.maxDuplicateLines = g.maxDuplicateLines;
+            if (typeof g.maxDuplicateClones === 'number') qg.maxDuplicateClones = g.maxDuplicateClones;
+            if (typeof g.maxGodFiles === 'number') qg.maxGodFiles = g.maxGodFiles;
+            if (typeof g.maxCallbackHell === 'number') qg.maxCallbackHell = g.maxCallbackHell;
+            config.qualityGate = qg;
+        }
+        return config;
     } catch {
         console.warn(chalk.yellow('Warning: Could not parse ts-analyzer.config.json'));
         return {};
@@ -495,7 +533,56 @@ async function runCli(dir: string, options: ProgramOptions): Promise<void> {
                 console.error(chalk.red(`Error: Baseline file not found: ${baselinePath}`));
                 process.exit(1);
             }
-            const baselineStats = JSON.parse(fs.readFileSync(baselinePath, 'utf8')) as Partial<ProjectStats>;
+            const parsedBaseline: unknown = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+            const baselineStats: Partial<ProjectStats> = {};
+            if (isRecord(parsedBaseline)) {
+                if (typeof parsedBaseline.codeLines === 'number') baselineStats.codeLines = parsedBaseline.codeLines;
+                if (isRecord(parsedBaseline.typescriptSafety)) {
+                    const tsData = parsedBaseline.typescriptSafety;
+                    baselineStats.typescriptSafety = {
+                        tsFileCount: typeof tsData.tsFileCount === 'number' ? tsData.tsFileCount : 0,
+                        tsPercentage: String(tsData.tsPercentage ?? '0'),
+                        avgTypeCoverage: String(tsData.avgTypeCoverage ?? '0'),
+                        totalAnyCount: typeof tsData.totalAnyCount === 'number' ? tsData.totalAnyCount : 0,
+                        totalAssertions: typeof tsData.totalAssertions === 'number' ? tsData.totalAssertions : 0,
+                        totalNonNullAssertions: typeof tsData.totalNonNullAssertions === 'number' ? tsData.totalNonNullAssertions : 0,
+                        avgTypeSafetyScore: typeof tsData.avgTypeSafetyScore === 'number' ? tsData.avgTypeSafetyScore : 0,
+                        overallComplexity: String(tsData.overallComplexity ?? 'N/A')
+                    };
+                }
+                if (isRecord(parsedBaseline.codeComplexity)) {
+                    const cc = parsedBaseline.codeComplexity;
+                    const dup = isRecord(cc.duplicateCode) ? cc.duplicateCode : {};
+                    baselineStats.codeComplexity = {
+                        analyzedFiles: typeof cc.analyzedFiles === 'number' ? cc.analyzedFiles : 0,
+                        avgComplexity: String(cc.avgComplexity ?? '0'),
+                        maxComplexity: typeof cc.maxComplexity === 'number' ? cc.maxComplexity : 0,
+                        avgNestingDepth: String(cc.avgNestingDepth ?? '0'),
+                        maxNestingDepth: typeof cc.maxNestingDepth === 'number' ? cc.maxNestingDepth : 0,
+                        avgFunctionSize: String(cc.avgFunctionSize ?? '0'),
+                        totalFunctions: typeof cc.totalFunctions === 'number' ? cc.totalFunctions : 0,
+                        complexFiles: typeof cc.complexFiles === 'number' ? cc.complexFiles : 0,
+                        overallComplexity: String(cc.overallComplexity ?? 'N/A'),
+                        codeSmells: { magicNumbers: 0, callbackHell: 0, godFiles: 0, excessiveParameters: 0 },
+                        duplicateCode: {
+                            totalClones: typeof dup.totalClones === 'number' ? dup.totalClones : 0,
+                            totalDuplicateLines: typeof dup.totalDuplicateLines === 'number' ? dup.totalDuplicateLines : 0,
+                            clones: []
+                        }
+                    };
+                }
+                if (isRecord(parsedBaseline.dependencies)) {
+                    const dp = parsedBaseline.dependencies;
+                    baselineStats.dependencies = {
+                        circularDependencies: [],
+                        unusedExports: [],
+                        dependencyGraph: {},
+                        totalFilesAnalyzed: typeof dp.totalFilesAnalyzed === 'number' ? dp.totalFilesAnalyzed : 0,
+                        circularDependencyCount: typeof dp.circularDependencyCount === 'number' ? dp.circularDependencyCount : 0,
+                        unusedExportCount: typeof dp.unusedExportCount === 'number' ? dp.unusedExportCount : 0
+                    };
+                }
+            }
             baselineDiff = compareWithBaseline(stats, baselineStats);
             stats.baselineDiff = baselineDiff;
         }
@@ -555,7 +642,7 @@ async function runCli(dir: string, options: ProgramOptions): Promise<void> {
 new Command()
     .name('ts-analyzer')
     .description('Comprehensive TypeScript code analyzer with CI/CD Quality Gate & Regression Tracking')
-    .version('2.2.0')
+    .version('2.3.0')
     .argument('[dir]', 'project directory to analyze', '.')
     .option('-e, --exclude <patterns>', 'additional patterns to exclude (comma-separated)')
     .option('-i, --include <extensions>', 'additional file extensions to include (comma-separated)')

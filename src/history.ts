@@ -19,9 +19,14 @@ function getHistoryPath(projectDir: string): string {
 }
 
 function isValidEntry(value: unknown): value is HistoryEntry {
-    if (!value || typeof value !== 'object') return false;
-    const record = value as Record<string, unknown>;
-    return typeof record.timestamp === 'string' && typeof record.files === 'number';
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'timestamp' in value &&
+        'files' in value &&
+        typeof value.timestamp === 'string' &&
+        typeof value.files === 'number'
+    );
 }
 
 export function loadHistory(projectDir: string): HistoryEntry[] {

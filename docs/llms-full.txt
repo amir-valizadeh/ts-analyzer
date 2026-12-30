@@ -3,7 +3,7 @@
 ## Overview
 
 - **Name:** `ts-analyzer`
-- **Version:** `2.1.2`
+- **Version:** `2.3.0`
 - **License:** MIT
 - **Runtime Requirement:** Node.js >= 14.16
 - **Repository:** https://github.com/amir-valizadeh/ts-analyzer
@@ -55,11 +55,19 @@ npx ts-analyzer . --init-rules both
 | `--fail-on-dead-code` | | Fail if any unused exports exist |
 | `--max-clones <number>` | | Maximum duplicate code clones allowed |
 | `--compare <path>` | | Path to a baseline JSON file to compare against and display diffs |
+| `--save-history` | | Append snapshot to `.ts-analyzer/history.json` for HTML trend charts |
 | `--github-summary` | | Write GitHub Actions `$GITHUB_STEP_SUMMARY` markdown file or output annotations |
 | `--hotspots` | | Display detailed file/function hotspot drilldown tables |
 | `--top <number>` | | Max number of items to show per hotspot section (default: `10`; implies `--hotspots`) |
 | `--entry <patterns>` | | Comma-separated entry point paths/globs to exclude from unused export checks |
 | `--ignore-type-cycles` | | Ignore type-only (`import type` / `export type`) circular dependencies |
+
+## Official GitHub Action
+
+Use `uses: amir-valizadeh/ts-analyzer@v2` in GitHub Actions workflows with `permissions: contents: read, pull-requests: write` to run quality gates, write `$GITHUB_STEP_SUMMARY`, and upsert a sticky PR scorecard comment.
+
+- **Inputs:** `path`, `check`, `min-safety`, `min-coverage`, `max-complexity`, `fail-on-circular`, `fail-on-dead-code`, `max-clones`, `exclude`, `entry`, `ignore-type-cycles`, `compare`, `comment-on-pr`, `fail-on-error`, `version`, `node-version`, `github-token`.
+- **Outputs:** `passed`, `type-safety-score`, `type-coverage`, `avg-complexity`, `circular-dependencies`, `unused-exports`, `report-path`.
 
 ## Configuration (`ts-analyzer.config.json`)
 
@@ -69,6 +77,8 @@ Place `ts-analyzer.config.json` in the target project root:
 {
   "safety": true,
   "complexity": true,
+  "dependencies": true,
+  "color": true,
   "format": "text",
   "exclude": ["node_modules", "dist", ".next", "coverage"],
   "include": [".js", ".jsx", ".ts", ".tsx"],
@@ -81,8 +91,10 @@ Place `ts-analyzer.config.json` in the target project root:
     "maxFunctionComplexity": 15,
     "failOnCircular": true,
     "failOnDeadCode": true,
+    "maxDuplicateClones": 2,
     "maxDuplicateLines": 50,
-    "maxGodFiles": 0
+    "maxGodFiles": 0,
+    "maxCallbackHell": 0
   }
 }
 ```
@@ -97,13 +109,15 @@ Main package entry point (`src/index.ts`):
 - `generateRules(stats, options?): { ... }`
 - `evaluateQualityGate(stats, thresholds): QualityGateResult`
 - `compareWithBaseline(currentStats, baselineStats): BaselineDiff`
+- `loadHistory(projectDir): HistoryEntry[]`
+- `saveHistorySnapshot(projectDir, stats, maxEntries?): HistoryEntry[]`
 - `countLines(filePath): Promise<LineCount>`
 
 Also exported directly from `ts-analyzer/dist/src/dependency-analysis.js`:
 
 - `detectCycles(graph: Record<string, string[]>, runtimeEdges: Set<string>): CircularDependencyCycle[]`
 
-Exported types from `src/index.ts`: `ProjectOptions`, `ProjectStats`, `LineCount`, `FileTypeData`, `FileTypeFormatted`, `DependencyAnalysisOptions`, `DependencyAnalysisResult`, `CircularDependencyCycle`, `UnusedExport`, `FileSafetyHotspot`, `FunctionComplexityHotspot`, `GodFileHotspot`, `QualityGateThresholds`, `QualityGateViolation`, `QualityGateResult`, `BaselineDiff`, `RulesGeneratorOptions`.
+Exported types from `src/index.ts`: `ProjectOptions`, `ProjectStats`, `LineCount`, `FileTypeData`, `FileTypeFormatted`, `DependencyAnalysisOptions`, `DependencyAnalysisResult`, `CircularDependencyCycle`, `UnusedExport`, `FileSafetyHotspot`, `FunctionComplexityHotspot`, `GodFileHotspot`, `QualityGateThresholds`, `QualityGateViolation`, `QualityGateResult`, `BaselineDiff`, `HistoryEntry`, `RulesGeneratorOptions`.
 
 ## JSON Output Structure (`--format json`)
 

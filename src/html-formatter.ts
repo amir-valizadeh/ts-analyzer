@@ -331,7 +331,7 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
       "author": {
         "@type": "SoftwareApplication",
         "name": "ts-analyzer",
-        "softwareVersion": "2.2.0",
+        "softwareVersion": "2.3.0",
         "url": "https://github.com/amir-valizadeh/ts-analyzer",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-platform"

@@ -289,6 +289,10 @@ function globToRegExp(pattern: string): RegExp {
 /**
  * Recursively extracts string target paths from package.json `exports` field.
  */
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function collectExportTargets(value: unknown, out: string[]): void {
     if (typeof value === 'string') {
         out.push(value);
@@ -296,8 +300,8 @@ function collectExportTargets(value: unknown, out: string[]): void {
         for (const item of value) {
             collectExportTargets(item, out);
         }
-    } else if (value && typeof value === 'object') {
-        for (const val of Object.values(value as Record<string, unknown>)) {
+    } else if (isRecord(value)) {
+        for (const val of Object.values(value)) {
             collectExportTargets(val, out);
         }
     }
@@ -358,7 +362,9 @@ async function detectEntryPoints(
     if (existsSync(pkgPath)) {
         try {
             const raw = await fs.readFile(pkgPath, 'utf8');
-            const pkg = JSON.parse(raw) as Record<string, unknown>;
+            const parsedPkg: unknown = JSON.parse(raw);
+            if (!isRecord(parsedPkg)) return entryPoints;
+            const pkg = parsedPkg;
 
             const candidates: Array<{ target: string; isMain: boolean }> = [];
             if (typeof pkg.main === 'string') {
@@ -369,8 +375,8 @@ async function detectEntryPoints(
             }
             if (typeof pkg.bin === 'string') {
                 candidates.push({ target: pkg.bin, isMain: false });
-            } else if (pkg.bin && typeof pkg.bin === 'object') {
-                for (const val of Object.values(pkg.bin as Record<string, unknown>)) {
+            } else if (isRecord(pkg.bin)) {
+                for (const val of Object.values(pkg.bin)) {
                     if (typeof val === 'string') {
                         candidates.push({ target: val, isMain: false });
                     }

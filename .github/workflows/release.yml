@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*' # Trigger on tags starting with 'v', e.g., v1.3.0
+      - 'v*.*.*' # Trigger only on semver release tags (not moving major tags like v2)
 
 jobs:
   build-and-release:
