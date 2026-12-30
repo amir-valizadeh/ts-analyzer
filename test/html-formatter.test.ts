@@ -2,9 +2,25 @@ import { describe, it, expect } from 'vitest';
 import { generateHtmlReport } from '../src/html-formatter.js';
 import { ProjectStats } from '../src/index.js';
 
+function makeStats(overrides: Partial<ProjectStats>): ProjectStats {
+    return {
+        files: 0,
+        totalLines: 0,
+        codeLines: 0,
+        commentLines: 0,
+        emptyLines: 0,
+        fileTypes: {},
+        typescriptSafety: null,
+        codeComplexity: null,
+        dependencies: null,
+        formatNumber: (n: number): string => n.toString(),
+        ...overrides
+    };
+}
+
 describe('generateHtmlReport', () => {
     it('should generate an HTML string with stats', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 10,
             totalLines: 1000,
             codeLines: 800,
@@ -47,11 +63,16 @@ describe('generateHtmlReport', () => {
                     callbackHell: 0,
                     godFiles: 0,
                     excessiveParameters: 0
+                },
+                duplicateCode: {
+                    totalClones: 0,
+                    totalDuplicateLines: 0,
+                    clones: []
                 }
             }
-        };
+        });
 
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        const html = generateHtmlReport(mockStats);
 
         expect(typeof html).toBe('string');
         expect(html).toContain('<!DOCTYPE html>');
@@ -60,7 +81,7 @@ describe('generateHtmlReport', () => {
         expect(html).toContain('Code Complexity');
     });
     it('should generate an HTML string without optional stats (branch coverage)', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 0,
             totalLines: 0,
             codeLines: 0,
@@ -68,14 +89,14 @@ describe('generateHtmlReport', () => {
             emptyLines: 0,
             formatNumber: (n) => n.toString(),
             formattedFileTypes: []
-        };
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        });
+        const html = generateHtmlReport(mockStats);
         expect(html).not.toContain('TypeScript Safety');
         expect(html).not.toContain('Code Complexity');
     });
 
     it('should cover warning and danger branches for stats', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 10,
             totalLines: 1000,
             codeLines: 800,
@@ -99,18 +120,23 @@ describe('generateHtmlReport', () => {
                     callbackHell: 5, // > 0
                     godFiles: 5,     // > 0
                     excessiveParameters: 5 // > 0
+                },
+                duplicateCode: {
+                    totalClones: 0,
+                    totalDuplicateLines: 0,
+                    clones: []
                 }
             }
-        };
+        });
 
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        const html = generateHtmlReport(mockStats);
         expect(html).toContain('warning');
         expect(html).toContain('#ffc107'); // magicNumbers uses warning color
         expect(html).toContain('#dc3545'); // danger color
     });
 
     it('should include dependencies section and display warnings when dependencies are present', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 3,
             totalLines: 150,
             codeLines: 100,
@@ -138,9 +164,9 @@ describe('generateHtmlReport', () => {
                     'b.ts': ['a.ts']
                 }
             }
-        };
+        });
 
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        const html = generateHtmlReport(mockStats);
         expect(html).toContain('Dependencies & Architecture Health');
         expect(html).toContain('Circular Dependency Cycles');
         expect(html).toContain('a.ts -> b.ts -> a.ts');
@@ -151,7 +177,7 @@ describe('generateHtmlReport', () => {
     });
 
     it('should display PASSED quality gate status banner when qualityGateResult.passed is true', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 2,
             totalLines: 100,
             codeLines: 80,
@@ -165,16 +191,16 @@ describe('generateHtmlReport', () => {
                 violations: [],
                 summaryMarkdown: '# Passed'
             }
-        };
+        });
 
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        const html = generateHtmlReport(mockStats);
         expect(html).toContain('Quality Gate: PASSED');
         expect(html).toContain('quality-gate-passed');
         expect(html).toContain('All quality gate checks passed successfully');
     });
 
     it('should display FAILED quality gate status banner with violations when qualityGateResult.passed is false', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 2,
             totalLines: 100,
             codeLines: 80,
@@ -201,9 +227,9 @@ describe('generateHtmlReport', () => {
                 ],
                 summaryMarkdown: '# Failed'
             }
-        };
+        });
 
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        const html = generateHtmlReport(mockStats);
         expect(html).toContain('Quality Gate: FAILED');
         expect(html).toContain('quality-gate-failed');
         expect(html).toContain('minTypeSafetyScore');
@@ -212,7 +238,7 @@ describe('generateHtmlReport', () => {
     });
 
     it('should render Actionable Hotspots sections and type-only cycle badge cleanly with HTML escaping', () => {
-        const mockStats: Partial<ProjectStats> = {
+        const mockStats = makeStats({
             files: 4,
             totalLines: 800,
             codeLines: 700,
@@ -303,9 +329,9 @@ describe('generateHtmlReport', () => {
                 unusedExports: [],
                 dependencyGraph: {}
             }
-        };
+        });
 
-        const html = generateHtmlReport(mockStats as ProjectStats);
+        const html = generateHtmlReport(mockStats);
 
         // Lowest Type-Safety Files hotspot + XSS escaping
         expect(html).toContain('Lowest Type-Safety Files');
