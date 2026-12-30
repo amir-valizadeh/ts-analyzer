@@ -60,33 +60,58 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
     
     <title>Code Quality & Type Safety Analysis Report | ts-analyzer</title>
     
-    <!-- Google Fonts Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-dark: #3730a3;
-            --primary-light: rgba(79, 70, 229, 0.1);
-            --bg-main: #f8fafc;
+            color-scheme: light dark;
+            --primary: #0969da;
+            --primary-dark: #0550ae;
+            --primary-light: rgba(9, 105, 218, 0.1);
+            --bg-main: #f6f8fa;
             --bg-card: #ffffff;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
+            --bg-subtle: #f6f8fa;
+            --text-main: #1f2328;
+            --text-muted: #57606a;
+            --border: #d0d7de;
+            --table-head: #f6f8fa;
             
-            --success: #28a745;
-            --success-bg: #ecfdf5;
-            --success-text: #065f46;
+            --success: #1a7f37;
+            --success-bg: #dafbe1;
+            --success-text: #116329;
             
             --warning: #ffc107;
-            --warning-bg: #fffbeb;
-            --warning-text: #92400e;
+            --warning-bg: #fff8c5;
+            --warning-text: #9a6700;
             
             --danger: #dc3545;
-            --danger-bg: #fef2f2;
-            --danger-text: #991b1b;
+            --danger-bg: #ffebe9;
+            --danger-text: #cf222e;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --primary: #58a6ff;
+                --primary-dark: #79c0ff;
+                --primary-light: rgba(88, 166, 255, 0.12);
+                --bg-main: #0d1117;
+                --bg-card: #161b22;
+                --bg-subtle: #010409;
+                --text-main: #e6edf3;
+                --text-muted: #8b949e;
+                --border: #30363d;
+                --table-head: #0d1117;
+
+                --success: #3fb950;
+                --success-bg: rgba(63, 185, 80, 0.12);
+                --success-text: #56d364;
+
+                --warning: #ffc107;
+                --warning-bg: rgba(255, 193, 7, 0.12);
+                --warning-text: #e3b341;
+
+                --danger: #dc3545;
+                --danger-bg: rgba(220, 53, 69, 0.12);
+                --danger-text: #ff7b72;
+            }
         }
 
         * {
@@ -96,121 +121,113 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
             background-color: var(--bg-main);
             color: var(--text-main);
             line-height: 1.5;
-            padding: 40px 20px;
+            padding: 32px 20px;
+            -webkit-font-smoothing: antialiased;
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1120px;
             margin: 0 auto;
         }
 
-        /* Header design with dynamic indigo gradient */
         header {
-            background: linear-gradient(135deg, var(--primary) 0%, #312e81 100%);
-            color: white;
-            padding: 40px;
-            border-radius: 16px;
-            margin-bottom: 40px;
-            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.2);
+            background: var(--bg-card);
+            color: var(--text-main);
+            padding: 22px 26px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 20px;
+            gap: 12px;
         }
 
         header h1 {
-            font-size: 32px;
-            font-weight: 800;
-            letter-spacing: -0.025em;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
         }
 
         header .meta {
-            font-size: 14px;
-            background: rgba(255, 255, 255, 0.15);
-            padding: 8px 16px;
-            border-radius: 9999px;
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 12.5px;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            background: var(--bg-subtle);
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
         }
 
         main {
             display: flex;
             flex-direction: column;
-            gap: 40px;
+            gap: 24px;
         }
 
         section {
             background: var(--bg-card);
-            border-radius: 16px;
+            border-radius: 10px;
             border: 1px solid var(--border);
-            padding: 30px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            padding: 24px;
         }
 
         h2 {
-            font-size: 22px;
+            font-size: 16px;
             font-weight: 700;
             color: var(--text-main);
-            margin-bottom: 24px;
-            letter-spacing: -0.02em;
-            border-left: 4px solid var(--primary);
-            padding-left: 12px;
+            margin-bottom: 18px;
+            letter-spacing: -0.01em;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
         }
 
-        /* Grid dashboard cards */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 24px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
         }
 
         .card {
-            background: var(--bg-card);
-            padding: 24px;
-            border-radius: 12px;
+            background: var(--bg-main);
+            padding: 18px;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
 
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.08);
-            border-color: rgba(79, 70, 229, 0.3);
-        }
-
         .card h3 {
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 600;
             color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 12px;
+            letter-spacing: 0.04em;
+            margin-bottom: 8px;
         }
 
         .card .value {
-            font-size: 36px;
-            font-weight: 800;
+            font-size: 28px;
+            font-weight: 700;
             color: var(--text-main);
-            line-height: 1.1;
+            line-height: 1.15;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
         }
 
         .card .value.text-primary { color: var(--primary); }
         .card .value.text-success { color: var(--success); }
-        .card .value.text-warning { color: var(--warning); }
-        .card .value.text-danger { color: var(--danger); }
+        .card .value.text-warning { color: var(--warning-text); }
+        .card .value.text-danger { color: var(--danger-text); }
 
-        /* Progress bars */
         .progress-container {
-            margin-top: 16px;
+            margin-top: 12px;
             width: 100%;
         }
 
@@ -218,27 +235,24 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
             width: 100%;
             background-color: var(--border);
             border-radius: 9999px;
-            height: 10px;
+            height: 7px;
             overflow: hidden;
         }
 
         .progress {
             height: 100%;
             border-radius: 9999px;
-            transition: width 0.8s ease-in-out;
         }
 
         .progress.success { background-color: var(--success); }
         .progress.warning { background-color: var(--warning); }
         .progress.danger { background-color: var(--danger); }
 
-        /* Table styles */
         .table-responsive {
             width: 100%;
             overflow-x: auto;
-            border-radius: 12px;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
         }
 
         table {
@@ -248,47 +262,45 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
         }
 
         th, td {
-            padding: 16px 20px;
+            padding: 11px 14px;
         }
 
         th {
-            background-color: #f1f5f9;
+            background-color: var(--table-head);
             font-weight: 600;
-            color: #475569;
-            font-size: 14px;
+            color: var(--text-muted);
+            font-size: 12.5px;
             border-bottom: 1px solid var(--border);
         }
 
         td {
             background-color: var(--bg-card);
             border-bottom: 1px solid var(--border);
-            font-size: 15px;
+            font-size: 13.5px;
+            color: var(--text-main);
         }
 
         tr:last-child td {
             border-bottom: none;
         }
 
-        tr:hover td {
-            background-color: #f8fafc;
-        }
-
         .extension-badge {
-            font-family: monospace;
-            background: #f1f5f9;
-            padding: 4px 8px;
-            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            padding: 2px 7px;
+            border-radius: 5px;
             font-weight: 600;
-            color: #334155;
+            color: var(--text-main);
         }
 
-        /* Status indicators */
         .badge {
             display: inline-flex;
             align-items: center;
-            padding: 4px 12px;
+            padding: 2px 9px;
             border-radius: 9999px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.02em;
@@ -299,11 +311,11 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
         .badge.danger { background-color: var(--danger-bg); color: var(--danger-text); }
 
         footer {
-            margin-top: 60px;
+            margin-top: 32px;
             text-align: center;
             color: var(--text-muted);
-            font-size: 14px;
-            padding: 30px 0;
+            font-size: 13px;
+            padding: 20px 0 8px;
             border-top: 1px solid var(--border);
         }
 
@@ -311,11 +323,9 @@ export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]
             color: var(--primary);
             text-decoration: none;
             font-weight: 600;
-            transition: color 0.15s ease;
         }
 
         footer a:hover {
-            color: var(--primary-dark);
             text-decoration: underline;
         }
     </style>
@@ -867,7 +877,7 @@ function renderDependencyGraph(deps: DependencyAnalysisResult): string {
         return `<g class="dep-node" data-id="${escapeHtml(mod)}" data-info="${escapeHtml(label)}" style="cursor:pointer;">
             <circle cx="${pos.x}" cy="${pos.y}" r="9" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
             <title>${escapeHtml(label)}</title>
-            <text x="${pos.x}" y="${pos.y - 13}" text-anchor="middle" font-size="10" fill="#475569">${escapeHtml(shortName.length > 18 ? shortName.slice(0, 16) + '…' : shortName)}</text>
+            <text x="${pos.x}" y="${pos.y - 13}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${escapeHtml(shortName.length > 18 ? shortName.slice(0, 16) + '…' : shortName)}</text>
         </g>`;
     });
 
@@ -881,7 +891,7 @@ function renderDependencyGraph(deps: DependencyAnalysisResult): string {
                     <span><strong style="color:#dc3545;">●</strong> Cycle</span>
                 </div>
             </div>
-            <div style="position: relative; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; overflow: hidden;">
+            <div style="position: relative; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-subtle); overflow: hidden;">
                 <svg id="dep-graph" viewBox="0 0 ${width} ${height}" width="100%" style="display:block; max-height:440px;">
                     <g id="dep-edges">${edgeSvg.join('')}</g>
                     <g id="dep-nodes">${nodeSvg.join('')}</g>
