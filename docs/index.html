@@ -98,270 +98,345 @@
 
   <style>
     :root {
-      --primary: #4f46e5;
-      --primary-dark: #3730a3;
-      --primary-soft: #eef2ff;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #e2e8f0;
-      --code-bg: #0f172a;
-      --code-text: #f1f5f9;
-      --yes: #047857;
-      --no: #94a3b8;
-      --warn: #b45309;
+      color-scheme: dark light;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --inset: #010409;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.14);
+      --btn-bg: #e6edf3;
+      --btn-fg: #0d1117;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #ffffff;
+        --surface: #f6f8fa;
+        --inset: #0d1117;
+        --border: #d0d7de;
+        --text: #1f2328;
+        --muted: #57606a;
+        --accent: #0969da;
+        --green: #1a7f37;
+        --green-soft: rgba(26, 127, 55, 0.1);
+        --btn-bg: #1f2328;
+        --btn-fg: #ffffff;
+      }
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
     .container {
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 24px;
     }
 
-    header.hero {
-      background: linear-gradient(135deg, #312e81 0%, #4f46e5 60%, #6366f1 100%);
-      color: #ffffff;
-      padding: 72px 0 64px;
-      text-align: center;
+    /* Top Nav */
+    nav.topbar {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
-    .badge {
-      display: inline-block;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 999px;
-      padding: 4px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      margin-bottom: 18px;
+    .topbar-inner {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
     }
 
-    h1 {
-      font-size: clamp(2rem, 4.5vw, 3.1rem);
-      line-height: 1.15;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      margin-bottom: 16px;
-    }
-
-    .hero p.lead {
-      max-width: 720px;
-      margin: 0 auto 28px;
-      font-size: clamp(1rem, 2vw, 1.18rem);
-      color: rgba(255, 255, 255, 0.92);
-    }
-
-    .install-cmd {
+    .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 10px;
-      padding: 12px 20px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 15px;
-      color: #e2e8f0;
-      margin-bottom: 26px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
     }
 
-    .install-cmd .prompt {
-      color: #818cf8;
-      user-select: none;
+    .brand:hover { text-decoration: none; }
+
+    .version-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 8px;
     }
 
-    .actions {
+    .nav-links {
       display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 13px;
+    }
+
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Hero */
+    header.hero {
+      padding: 64px 0 56px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 3.8vw, 2.85rem);
+      line-height: 1.12;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+
+    .lead {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 480px;
+      margin-bottom: 24px;
+    }
+
+    .install-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      justify-content: center;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px 10px 14px;
+      margin-bottom: 20px;
+      font-family: var(--mono);
+      font-size: 13.5px;
+    }
+
+    .install-cmd { display: flex; align-items: center; gap: 8px; overflow-x: auto; }
+    .prompt { color: var(--muted); user-select: none; }
+
+    .copy-btn {
+      flex-shrink: 0;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { border-color: var(--muted); }
+
+    .cta-row {
+      display: flex;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
     .btn {
-      display: inline-block;
-      padding: 12px 24px;
-      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
       font-weight: 600;
-      font-size: 15px;
-      text-decoration: none;
-      transition: transform 0.15s ease, background-color 0.15s ease;
-    }
-
-    .btn:hover {
-      transform: translateY(-1px);
-    }
-
-    .btn-primary {
-      background: #ffffff;
-      color: var(--primary-dark);
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-soft);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-    }
-
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-
-    main section {
-      padding: 56px 0 0;
-    }
-
-    h2 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 10px;
-    }
-
-    .section-subtitle {
-      color: var(--muted);
-      margin-bottom: 28px;
-      max-width: 720px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 18px;
-    }
-
-    .card {
-      background: var(--card);
+      padding: 9px 16px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
-    .card h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-      color: var(--text);
-    }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+    .btn-primary { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
+    .btn-secondary { background: transparent; color: var(--text); }
 
-    .card p {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .card code, .faq-item code, .section-subtitle code {
-      background: var(--primary-soft);
-      color: var(--primary-dark);
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.88em;
-    }
-
-    .table-wrap {
-      background: var(--card);
+    /* Terminal Preview */
+    .terminal {
+      background: var(--inset);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: #e6edf3;
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      font-size: 12px;
+      color: #8b949e;
+    }
+
+    .terminal-dots { display: flex; gap: 6px; }
+    .terminal-dots span { width: 9px; height: 9px; border-radius: 50%; background: #30363d; }
+
+    .terminal-body {
+      padding: 16px 18px;
+      line-height: 1.7;
       overflow-x: auto;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 640px;
-      font-size: 0.94rem;
+    .t-dim { color: #8b949e; }
+    .t-ok { color: #3fb950; font-weight: 600; }
+    .t-blue { color: #58a6ff; }
+    .t-row { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px dashed #21262d; padding: 2px 0; }
+    .t-row:last-of-type { border-bottom: none; }
+    .t-pass {
+      margin-top: 12px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: rgba(63, 185, 80, 0.12);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+      color: #3fb950;
+      font-weight: 600;
     }
 
-    th, td {
-      padding: 12px 16px;
-      text-align: left;
+    /* Sections */
+    main section {
+      padding: 56px 0;
       border-bottom: 1px solid var(--border);
     }
 
-    thead th {
-      background: #f1f5f9;
+    main section:last-child { border-bottom: none; }
+
+    h2 {
+      font-size: 20px;
       font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+
+    /* Hairline 3x2 capability grid */
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .cap-cell {
+      background: var(--bg);
+      padding: 22px;
+    }
+
+    .cap-cell h3 {
+      font-size: 14.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .cap-cell p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Two-column code section */
+    .code-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .code-panel h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
       color: var(--text);
     }
 
-    tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    td.center, th.center {
-      text-align: center;
-    }
-
-    .yes { color: var(--yes); font-weight: 600; }
-    .no { color: var(--no); }
-    .warn { color: var(--warn); font-weight: 500; }
-
     pre {
-      background: var(--code-bg);
-      color: var(--code-text);
-      border-radius: 12px;
-      padding: 20px 22px;
+      background: var(--inset);
+      color: #e6edf3;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
       overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.9rem;
-      line-height: 1.7;
     }
 
-    pre .comment {
-      color: #94a3b8;
+    .code-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 10px;
     }
 
+    /* FAQ hairline rows */
     .faq-list {
-      display: grid;
-      gap: 14px;
+      border-top: 1px solid var(--border);
     }
 
     .faq-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 22px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
     }
 
     .faq-item h3 {
-      font-size: 1.03rem;
-      font-weight: 700;
+      font-size: 14.5px;
+      font-weight: 600;
       margin-bottom: 6px;
     }
 
     .faq-item p {
+      font-size: 14px;
       color: var(--muted);
-      font-size: 0.95rem;
+      max-width: 780px;
     }
 
+    /* Footer */
     footer {
-      margin-top: 64px;
       border-top: 1px solid var(--border);
-      background: var(--card);
       padding: 28px 0;
+      font-size: 13px;
       color: var(--muted);
-      font-size: 0.9rem;
     }
 
     .footer-inner {
@@ -372,79 +447,128 @@
       gap: 12px;
     }
 
-    footer nav {
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
+    footer nav { display: flex; gap: 16px; flex-wrap: wrap; }
+    footer a { color: var(--muted); }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .hero-grid, .code-grid { grid-template-columns: 1fr; }
+      .cap-grid { grid-template-columns: 1fr 1fr; }
+      header.hero { padding: 44px 0; }
     }
 
-    footer a {
-      color: var(--primary-dark);
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    footer a:hover {
-      text-decoration: underline;
+    @media (max-width: 560px) {
+      .cap-grid { grid-template-columns: 1fr; }
+      .nav-links { gap: 12px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
-  <header class="hero">
-    <div class="container">
-      <div class="badge">v2.3.0 &bull; Open Source &bull; MIT License</div>
-      <h1>ts-analyzer</h1>
-      <p class="lead">
-        Static analysis CLI and CI quality gate for TypeScript and JavaScript projects. Inspect type coverage, circular dependencies, unused exports, and function complexity in a single AST pass.
-      </p>
-      <div class="install-cmd" aria-label="Run command">
-        <span class="prompt">$</span>
-        <span>npx ts-analyzer .</span>
+  <nav class="topbar" aria-label="Primary">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <span>ts-analyzer</span>
+        <span class="version-pill">v2.3.0</span>
+      </a>
+      <div class="nav-links">
+        <a href="https://github.com/amir-valizadeh/ts-analyzer" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.npmjs.com/package/ts-analyzer" target="_blank" rel="noopener noreferrer">npm</a>
+        <a href="https://github.com/amir-valizadeh/ts-analyzer/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="llms.txt">llms.txt</a>
       </div>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/amir-valizadeh/ts-analyzer" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-        <a class="btn btn-secondary" href="https://www.npmjs.com/package/ts-analyzer" target="_blank" rel="noopener noreferrer">npm Package</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container hero-grid">
+      <div>
+        <h1>Static analysis for TypeScript, in one AST pass.</h1>
+        <p class="lead">
+          Measure type coverage, circular dependencies, unused exports, and complexity hotspots from a single CLI or GitHub Action.
+        </p>
+        <div class="install-bar" aria-label="Run command">
+          <div class="install-cmd">
+            <span class="prompt">$</span>
+            <span id="cli-cmd">npx ts-analyzer .</span>
+          </div>
+          <button class="copy-btn" type="button" id="copy-btn">Copy</button>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/amir-valizadeh/ts-analyzer" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          <a class="btn btn-secondary" href="https://www.npmjs.com/package/ts-analyzer" target="_blank" rel="noopener noreferrer">npm package</a>
+        </div>
+      </div>
+
+      <div class="terminal" aria-label="Example output">
+        <div class="terminal-bar">
+          <div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span>npx ts-analyzer . --check</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-row"><span class="t-dim">Files / Code Lines</span><span>32 / 9,331</span></div>
+          <div class="t-row"><span class="t-dim">Type Coverage</span><span class="t-ok">86.9%</span></div>
+          <div class="t-row"><span class="t-dim">Type Safety Score</span><span class="t-ok">81/100</span></div>
+          <div class="t-row"><span class="t-dim">any / ! / as</span><span>0 / 0 / 1</span></div>
+          <div class="t-row"><span class="t-dim">Avg Complexity</span><span>4.7</span></div>
+          <div class="t-row"><span class="t-dim">Circular Dependencies</span><span class="t-ok">0 cycles</span></div>
+          <div class="t-row"><span class="t-dim">Unused Exports</span><span class="t-ok">0 unused</span></div>
+          <div class="t-pass">✓ QUALITY GATE PASSED — dogfooding self-check</div>
+        </div>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section aria-labelledby="features-heading">
-      <h2 id="features-heading">What It Checks</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>AST Type Coverage &amp; Safety Score</h3>
-          <p>Calculates AST-based type coverage and a 0–100 Type Safety Score, penalizing raw <code>any</code> declarations, <code>as</code> assertions, and non-null assertions (<code>!</code>) while factoring in <code>tsconfig.json</code> strict flags.</p>
+    <section aria-labelledby="checks-heading">
+      <h2 id="checks-heading">What it checks</h2>
+      <div class="cap-grid">
+        <article class="cap-cell">
+          <h3>Type coverage &amp; safety</h3>
+          <p>Scores TypeScript AST nodes 0–100, factoring in <code>tsconfig.json</code> strict flags and penalizing <code>any</code>, <code>as</code>, and <code>!</code>.</p>
         </article>
-        <article class="card">
-          <h3>Fast Circular Dependency Detection</h3>
-          <p>Uses iterative Tarjan SCC decomposition and Johnson's algorithm (<code>O((V + E)(C + 1))</code>) for fast cycle detection on large codebases, with <code>tsconfig.json</code> <code>paths</code> resolution and <code>--ignore-type-cycles</code>.</p>
+        <article class="cap-cell">
+          <h3>Circular dependencies</h3>
+          <p>Tarjan SCC decomposition plus Johnson's algorithm with <code>paths</code> alias resolution and <code>--ignore-type-cycles</code>.</p>
         </article>
-        <article class="card">
-          <h3>Entry-Point-Aware Dead Code</h3>
-          <p>Detects unused exports across functions, types, and variables while respecting <code>package.json</code> entry points (<code>main</code>, <code>module</code>, <code>bin</code>, <code>exports</code>) and custom <code>--entry</code> globs.</p>
+        <article class="cap-cell">
+          <h3>Unused exports</h3>
+          <p>Finds unreferenced exports across modules while respecting <code>package.json</code> entry points and <code>--entry</code> globs.</p>
         </article>
-        <article class="card">
-          <h3>Complexity &amp; Hotspot Drilldowns</h3>
-          <p>Measures cyclomatic complexity, nesting depth, parameter counts, God files (&gt;500 lines), and duplicate code clones. Use <code>--hotspots</code> or <code>--top &lt;n&gt;</code> for exact <code>file:line</code> offenders.</p>
+        <article class="cap-cell">
+          <h3>Complexity &amp; hotspots</h3>
+          <p>Ranks functions by cyclomatic complexity, nesting depth, parameter count, file size, and duplicate clones with <code>file:line</code> output.</p>
         </article>
-        <article class="card">
-          <h3>CI Quality Gate &amp; GitHub Action</h3>
-          <p>Run <code>uses: amir-valizadeh/ts-analyzer@v2</code> to enforce thresholds, write <code>$GITHUB_STEP_SUMMARY</code>, and upsert sticky PR scorecard comments. Diff against baselines with <code>--compare</code>.</p>
+        <article class="cap-cell">
+          <h3>CI quality gate &amp; diffs</h3>
+          <p>Fails builds on threshold breaches (<code>--check</code>), compares against baseline JSON (<code>--compare</code>), and writes step summaries.</p>
         </article>
-        <article class="card">
-          <h3>Interactive Graph, Trends &amp; LLM Context</h3>
-          <p>Write offline HTML reports with an interactive SVG dependency graph and <code>--save-history</code> trend charts, export compact outlines with <code>-f context</code>, or generate editor rules with <code>--init-rules</code>.</p>
+        <article class="cap-cell">
+          <h3>HTML graph &amp; LLM context</h3>
+          <p>Generates offline HTML reports with an interactive SVG dependency graph, <code>--save-history</code> trends, and <code>-f context</code> outlines.</p>
         </article>
       </div>
     </section>
 
-    <section aria-labelledby="action-heading">
-      <h2 id="action-heading">GitHub Action</h2>
-      <p class="section-subtitle">
-        Run the quality gate in pull requests, write <code>$GITHUB_STEP_SUMMARY</code>, and maintain a sticky PR scorecard comment (skips commenting gracefully on fork PRs without write permission).
-      </p>
-      <pre><code>permissions:
+    <section aria-labelledby="usage-heading">
+      <h2 id="usage-heading">Usage</h2>
+      <div class="code-grid">
+        <div class="code-panel">
+          <h3>CLI</h3>
+          <pre><code><span class="t-dim"># Health summary</span>
+npx ts-analyzer .
+
+<span class="t-dim"># File &amp; function offenders</span>
+npx ts-analyzer . --hotspots
+
+<span class="t-dim"># CI gate ignoring type-only cycles</span>
+npx ts-analyzer . --check --ignore-type-cycles
+
+<span class="t-dim"># Offline HTML graph + trend history</span>
+npx ts-analyzer . -f html --save-history</code></pre>
+        </div>
+        <div class="code-panel">
+          <h3>GitHub Action</h3>
+          <pre><code>permissions:
   contents: read
   pull-requests: write
 
@@ -457,49 +581,27 @@ jobs:
         with:
           check: true
           comment-on-pr: true</code></pre>
-      <p class="section-subtitle" style="margin-top: 14px; margin-bottom: 0;">
-        <strong>Outputs:</strong> <code>passed</code>, <code>type-safety-score</code>, <code>type-coverage</code>, <code>avg-complexity</code>, <code>circular-dependencies</code>, <code>unused-exports</code>, <code>report-path</code>.
-      </p>
-    </section>
-
-    <section aria-labelledby="quickstart-heading">
-      <h2 id="quickstart-heading">Quick Start</h2>
-      <p class="section-subtitle">
-        Run directly with <code>npx</code> without adding any dependencies to your project.
-      </p>
-      <pre><code><span class="comment"># Run full project health check</span>
-npx ts-analyzer .
-
-<span class="comment"># Show top file and function hotspots</span>
-npx ts-analyzer . --hotspots
-
-<span class="comment"># Enforce CI/CD quality gates and ignore type-only cycles</span>
-npx ts-analyzer . --check --fail-on-circular --ignore-type-cycles
-
-<span class="comment"># Generate an HTML dashboard with interactive graph &amp; trend history</span>
-npx ts-analyzer . --format html --save-history
-
-<span class="comment"># GitHub Action (PR scorecard comment + step summary)</span>
-uses: amir-valizadeh/ts-analyzer@v2</code></pre>
+          <p class="code-note">
+            Outputs: <code>passed</code>, <code>type-safety-score</code>, <code>type-coverage</code>, <code>avg-complexity</code>, <code>circular-dependencies</code>, <code>unused-exports</code>, <code>report-path</code>.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section aria-labelledby="faq-heading">
-      <h2 id="faq-heading">Frequently Asked Questions</h2>
-      <p class="section-subtitle">
-        Common questions about TypeScript static analysis and how <code>ts-analyzer</code> works.
-      </p>
+      <h2 id="faq-heading">FAQ</h2>
       <div class="faq-list">
         <article class="faq-item">
           <h3>What is the difference between Type Coverage and Type Safety Score?</h3>
-          <p><strong>Type Coverage</strong> is the percentage of AST nodes that have an explicit or successfully inferred type. <strong>Type Safety Score</strong> starts from coverage and subtracts penalties for unsafe practices such as raw <code>any</code> types, <code>as</code> type assertions, and non-null assertions (<code>!</code>), while factoring in <code>tsconfig.json</code> compiler flags.</p>
+          <p><strong>Type Coverage</strong> is the percentage of AST nodes with an explicit or inferred type. <strong>Type Safety Score</strong> starts from coverage and subtracts penalties for <code>any</code>, <code>as</code> assertions, and non-null assertions (<code>!</code>), factoring in <code>tsconfig.json</code> compiler flags.</p>
         </article>
         <article class="faq-item">
           <h3>How does ts-analyzer detect circular dependencies quickly?</h3>
-          <p>It uses iterative Tarjan strongly connected component decomposition followed by Johnson's algorithm (<code>O((V + E)(C + 1))</code>) to list elementary import cycles without exponential blowup from acyclic paths. It also resolves <code>tsconfig.json</code> <code>baseUrl</code> and <code>paths</code> aliases and supports <code>--ignore-type-cycles</code>.</p>
+          <p>It runs iterative Tarjan strongly connected component decomposition followed by Johnson's algorithm (<code>O((V + E)(C + 1))</code>) so acyclic chains don't blow up runtime. It resolves <code>tsconfig.json</code> <code>baseUrl</code>/<code>paths</code> and supports <code>--ignore-type-cycles</code>.</p>
         </article>
         <article class="faq-item">
           <h3>Can I run ts-analyzer on JavaScript projects?</h3>
-          <p>Yes. <code>ts-analyzer</code> parses <code>.js</code> and <code>.jsx</code> files to calculate cyclomatic complexity, nesting depth, duplicate code, and dependency metrics. TypeScript-specific checks such as the type safety score are skipped automatically.</p>
+          <p>Yes. <code>.js</code> and <code>.jsx</code> files are analyzed for complexity, nesting depth, duplicate code, and dependencies; TypeScript-specific safety checks are skipped automatically.</p>
         </article>
       </div>
     </section>
@@ -518,5 +620,19 @@ uses: amir-valizadeh/ts-analyzer@v2</code></pre>
       </nav>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('copy-btn');
+      var cmd = document.getElementById('cli-cmd');
+      if (!btn || !cmd || !navigator.clipboard) return;
+      btn.addEventListener('click', function () {
+        navigator.clipboard.writeText(cmd.textContent || 'npx ts-analyzer .').then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
