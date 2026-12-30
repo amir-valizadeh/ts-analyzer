@@ -245,7 +245,50 @@ This command analyzes your code quality metrics (e.g., cyclomatic complexity, ne
 
 ## CI/CD Pipeline Integration
 
-Add static analysis checks directly to your GitHub Action workflows:
+### Official GitHub Action
+
+Run `ts-analyzer` as a Quality Gate, publish a **Job Step Summary**, and automatically post/update a sticky **PR Scorecard Comment**:
+
+```yaml
+name: Code Quality Gate
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: amir-valizadeh/ts-analyzer@v2
+        with:
+          check: true
+          comment-on-pr: true
+          # Optional overrides:
+          # path: '.'
+          # min-safety: '80'
+          # min-coverage: '85'
+          # max-complexity: '10'
+          # fail-on-circular: true
+          # ignore-type-cycles: true
+          # fail-on-dead-code: false
+          # max-clones: '5'
+          # entry: 'src/index.ts'
+          # exclude: 'tests,scripts'
+          # compare: 'baseline.json'
+```
+
+**Outputs:** `passed`, `type-safety-score`, `type-coverage`, `avg-complexity`, `circular-dependencies`, `unused-exports`, `report-path`.
+
+> **Note:** On forked pull requests where `pull-requests: write` is unavailable, the action still posts the Job Step Summary and emits a warning instead of failing.
+
+### Manual CLI Workflow
+
+You can also invoke the CLI directly in any CI pipeline:
 
 ```yaml
 name: Code Quality Check

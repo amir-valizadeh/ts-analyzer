@@ -47,8 +47,8 @@ graph TD
 - [ ] **AI-Powered Code Refactoring Agent (`ts-analyzer --fix`)**
   * **Description**: Integrates with local models (via Ollama) or public APIs (Claude, OpenAI) to automatically rewrite functions flagged for anti-patterns.
   * **Vibe Benefit**: Instant fixes for Callback Hell or God Files. Just run the command and watch the AI clean your files.
-- [ ] **"Vibe Check" PR Bot (GitHub Actions)**
-  * **Description**: A GitHub Action companion that comments on pull requests with a beautifully formatted code-quality scorecard.
+- [x] **"Vibe Check" PR Bot (GitHub Actions)**
+  * **Description**: An official composite GitHub Action (`uses: amir-valizadeh/ts-analyzer@v2`) that publishes a Job Step Summary and posts/updates a sticky PR code-quality scorecard comment.
   * **Vibe Benefit**: Simplifies code review feedback down to clean scores (e.g., "PR Vibe Score: 96% safe").
 
 ---
