@@ -148,6 +148,7 @@ ts-analyzer /path/to/project
 | `--fail-on-dead-code` | | Fail quality gate if any unused exports exist |
 | `--max-clones <num>` | | Maximum duplicate code clones allowed |
 | `--compare <path>` | | Compare current run against a baseline JSON file and display diffs/regressions |
+| `--save-history` | | Save metrics snapshot to `.ts-analyzer/history.json` for HTML trend charts |
 | `--github-summary` | | Write GitHub Actions `$GITHUB_STEP_SUMMARY` markdown report and workflow annotations |
 | `--format <type>` | `-f` | Output format: `text`, `json`, `html`, or `context` |
 | `--exclude <folders>` | `-e` | Folders to ignore, comma-separated (e.g. `node_modules,dist,.next`) |
