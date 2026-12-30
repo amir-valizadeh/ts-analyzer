@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ts-analyzer — TypeScript Static Code Analysis, Type Coverage, Circular Dependencies &amp; Dead Code CLI</title>
-  <meta name="description" content="Zero-config TypeScript and JavaScript static code analysis CLI: type coverage, fast Johnson's algorithm circular dependency detection, dead code, complexity &amp; CI quality gate.">
+  <title>ts-analyzer — TypeScript &amp; JavaScript static analysis CLI</title>
+  <meta name="description" content="Static analysis CLI and CI quality gate for TypeScript and JavaScript: type coverage, circular dependencies, unused exports, complexity hotspots, and PR scorecards.">
   <meta name="keywords" content="ts-analyzer, TypeScript static analysis, JavaScript static analysis, type coverage, type safety score, circular dependencies, Johnson's algorithm, dead code, unused exports, cyclomatic complexity, duplicate code, CI quality gate, CLI, AST analyzer">
   <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="IwtGcLr6oflWT1tgEu3pBO77RD0MCJBLIuLWpGn3A0U" />
@@ -34,7 +34,7 @@
         "@type": "SoftwareApplication",
         "name": "ts-analyzer",
         "softwareVersion": "2.3.0",
-        "description": "Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator measuring type coverage, circular dependencies, unused exports, cyclomatic complexity, and duplicate code.",
+        "description": "Static analysis CLI, CI quality gate, and GitHub Action for TypeScript and JavaScript projects.",
         "url": "https://amir-valizadeh.github.io/ts-analyzer/",
         "codeRepository": "https://github.com/amir-valizadeh/ts-analyzer",
         "downloadUrl": "https://www.npmjs.com/package/ts-analyzer",
@@ -84,26 +84,10 @@
           },
           {
             "@type": "Question",
-            "name": "How does ts-analyzer calculate Cyclomatic Complexity?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "It traverses the Abstract Syntax Tree (AST) of each function and adds weight for every branching point including if, else, switch cases, loops such as for/while, and conditional expressions."
-            }
-          },
-          {
-            "@type": "Question",
             "name": "Can I run ts-analyzer on JavaScript projects?",
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Yes. ts-analyzer parses .js and .jsx files to calculate cyclomatic complexity, nesting depth, duplicate code, and dependency metrics. TypeScript-specific checks such as the type safety score are skipped automatically."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Why is static analysis important for TypeScript?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "TypeScript compiles down to plain JavaScript and strips type declarations at runtime. Static analysis helps catch structural design bugs, circular dependencies, dead exports, and unsafe typing practices before compilation."
             }
           }
         ]
@@ -411,7 +395,7 @@
       <div class="badge">v2.3.0 &bull; Open Source &bull; MIT License</div>
       <h1>ts-analyzer</h1>
       <p class="lead">
-        Zero-config TypeScript &amp; JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator. Measure type coverage, detect circular dependencies with Johnson's algorithm, find unused exports, and pinpoint complexity hotspots in one AST pass.
+        Static analysis CLI and CI quality gate for TypeScript and JavaScript projects. Inspect type coverage, circular dependencies, unused exports, and function complexity in a single AST pass.
       </p>
       <div class="install-cmd" aria-label="Run command">
         <span class="prompt">$</span>
@@ -426,10 +410,7 @@
 
   <main class="container">
     <section aria-labelledby="features-heading">
-      <h2 id="features-heading">Key Features</h2>
-      <p class="section-subtitle">
-        Replace stitching together separate tools like <code>type-coverage</code>, <code>madge</code>, <code>knip</code>, and complexity linters with a single unified health check.
-      </p>
+      <h2 id="features-heading">What It Checks</h2>
       <div class="grid">
         <article class="card">
           <h3>AST Type Coverage &amp; Safety Score</h3>
@@ -458,83 +439,27 @@
       </div>
     </section>
 
-    <section aria-labelledby="comparison-heading">
-      <h2 id="comparison-heading">Why ts-analyzer?</h2>
+    <section aria-labelledby="action-heading">
+      <h2 id="action-heading">GitHub Action</h2>
       <p class="section-subtitle">
-        Compare capabilities across popular TypeScript static analysis tools.
+        Run the quality gate in pull requests, write <code>$GITHUB_STEP_SUMMARY</code>, and maintain a sticky PR scorecard comment (skips commenting gracefully on fork PRs without write permission).
       </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Feature / Capability</th>
-              <th class="center">ts-analyzer</th>
-              <th class="center">knip</th>
-              <th class="center">madge</th>
-              <th class="center">type-coverage</th>
-              <th class="center">ESLint</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>AST Type Coverage &amp; Safety Score (0–100)</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center warn">Coverage only</td>
-              <td class="center no">No</td>
-            </tr>
-            <tr>
-              <td>Cyclomatic Complexity &amp; Function Hotspots</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center warn">Rule-only</td>
-            </tr>
-            <tr>
-              <td>Circular Dependencies (<code>tsconfig</code> paths)</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center warn">Slow</td>
-            </tr>
-            <tr>
-              <td>Unused Exports / Dead Code (<code>package.json</code> aware)</td>
-              <td class="center yes">Yes</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-            </tr>
-            <tr>
-              <td>Duplicate Code Clone Detection</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-            </tr>
-            <tr>
-              <td>Built-in CI Quality Gate &amp; Baseline Diff</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-              <td class="center warn">Threshold only</td>
-              <td class="center no">No</td>
-            </tr>
-            <tr>
-              <td>HTML Dashboard &amp; AI Context Map</td>
-              <td class="center yes">Yes</td>
-              <td class="center no">No</td>
-              <td class="center warn">Graph image</td>
-              <td class="center no">No</td>
-              <td class="center no">No</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <pre><code>permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: amir-valizadeh/ts-analyzer@v2
+        with:
+          check: true
+          comment-on-pr: true</code></pre>
+      <p class="section-subtitle" style="margin-top: 14px; margin-bottom: 0;">
+        <strong>Outputs:</strong> <code>passed</code>, <code>type-safety-score</code>, <code>type-coverage</code>, <code>avg-complexity</code>, <code>circular-dependencies</code>, <code>unused-exports</code>, <code>report-path</code>.
+      </p>
     </section>
 
     <section aria-labelledby="quickstart-heading">
@@ -573,16 +498,8 @@ uses: amir-valizadeh/ts-analyzer@v2</code></pre>
           <p>It uses iterative Tarjan strongly connected component decomposition followed by Johnson's algorithm (<code>O((V + E)(C + 1))</code>) to list elementary import cycles without exponential blowup from acyclic paths. It also resolves <code>tsconfig.json</code> <code>baseUrl</code> and <code>paths</code> aliases and supports <code>--ignore-type-cycles</code>.</p>
         </article>
         <article class="faq-item">
-          <h3>How does ts-analyzer calculate Cyclomatic Complexity?</h3>
-          <p>It traverses the Abstract Syntax Tree (AST) of each function and adds weight for every branching point including <code>if</code>, <code>else</code>, <code>switch</code> cases, loops such as <code>for</code>/<code>while</code>, and conditional expressions.</p>
-        </article>
-        <article class="faq-item">
           <h3>Can I run ts-analyzer on JavaScript projects?</h3>
           <p>Yes. <code>ts-analyzer</code> parses <code>.js</code> and <code>.jsx</code> files to calculate cyclomatic complexity, nesting depth, duplicate code, and dependency metrics. TypeScript-specific checks such as the type safety score are skipped automatically.</p>
-        </article>
-        <article class="faq-item">
-          <h3>Why is static analysis important for TypeScript?</h3>
-          <p>TypeScript compiles down to plain JavaScript and strips type declarations at runtime. Static analysis helps catch structural design bugs, circular dependencies, dead exports, and unsafe typing practices before compilation.</p>
         </article>
       </div>
     </section>
