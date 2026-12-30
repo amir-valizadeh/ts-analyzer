@@ -33,7 +33,7 @@
       {
         "@type": "SoftwareApplication",
         "name": "ts-analyzer",
-        "softwareVersion": "2.1.2",
+        "softwareVersion": "2.3.0",
         "description": "Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator measuring type coverage, circular dependencies, unused exports, cyclomatic complexity, and duplicate code.",
         "url": "https://amir-valizadeh.github.io/ts-analyzer/",
         "codeRepository": "https://github.com/amir-valizadeh/ts-analyzer",
@@ -408,7 +408,7 @@
 <body>
   <header class="hero">
     <div class="container">
-      <div class="badge">v2.1.2 &bull; Open Source &bull; MIT License</div>
+      <div class="badge">v2.3.0 &bull; Open Source &bull; MIT License</div>
       <h1>ts-analyzer</h1>
       <p class="lead">
         Zero-config TypeScript &amp; JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator. Measure type coverage, detect circular dependencies with Johnson's algorithm, find unused exports, and pinpoint complexity hotspots in one AST pass.
@@ -448,12 +448,12 @@
           <p>Measures cyclomatic complexity, nesting depth, parameter counts, God files (&gt;500 lines), and duplicate code clones. Use <code>--hotspots</code> or <code>--top &lt;n&gt;</code> for exact <code>file:line</code> offenders.</p>
         </article>
         <article class="card">
-          <h3>CI/CD Quality Gate &amp; Baseline Diff</h3>
-          <p>Enforce safety, coverage, complexity, and cycle thresholds via <code>--check</code>, detect regressions against a baseline JSON with <code>--compare</code>, and write GitHub Actions summaries using <code>--github-summary</code>.</p>
+          <h3>CI Quality Gate &amp; GitHub Action</h3>
+          <p>Run <code>uses: amir-valizadeh/ts-analyzer@v2</code> to enforce thresholds, write <code>$GITHUB_STEP_SUMMARY</code>, and upsert sticky PR scorecard comments. Diff against baselines with <code>--compare</code>.</p>
         </article>
         <article class="card">
-          <h3>AI Context Map &amp; Editor Rules</h3>
-          <p>Export compact AST project outlines with <code>-f context</code> for LLMs and generate tailored <code>.cursorrules</code> or <code>.claudeprompt</code> files with <code>--init-rules both</code>.</p>
+          <h3>Interactive Graph, Trends &amp; LLM Context</h3>
+          <p>Write offline HTML reports with an interactive SVG dependency graph and <code>--save-history</code> trend charts, export compact outlines with <code>-f context</code>, or generate editor rules with <code>--init-rules</code>.</p>
         </article>
       </div>
     </section>
@@ -551,11 +551,11 @@ npx ts-analyzer . --hotspots
 <span class="comment"># Enforce CI/CD quality gates and ignore type-only cycles</span>
 npx ts-analyzer . --check --fail-on-circular --ignore-type-cycles
 
-<span class="comment"># Generate an interactive HTML dashboard</span>
-npx ts-analyzer . --format html
+<span class="comment"># Generate an HTML dashboard with interactive graph &amp; trend history</span>
+npx ts-analyzer . --format html --save-history
 
-<span class="comment"># Generate AI coding rules (.cursorrules &amp; .claudeprompt)</span>
-npx ts-analyzer . --init-rules both</code></pre>
+<span class="comment"># GitHub Action (PR scorecard comment + step summary)</span>
+uses: amir-valizadeh/ts-analyzer@v2</code></pre>
     </section>
 
     <section aria-labelledby="faq-heading">

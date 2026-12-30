@@ -1,6 +1,6 @@
 # ts-analyzer
 
-> Zero-config TypeScript and JavaScript static code analysis CLI, CI/CD Quality Gate, and AI Context generator (v2.1.2). Using the TypeScript Compiler AST, it measures AST type coverage and type safety score (0–100), detects circular dependencies fast with iterative Tarjan SCC decomposition and Johnson's algorithm (`O((V + E)(C + 1))`), finds entry-point-aware unused exports / dead code, pinpoints cyclomatic complexity hotspots, flags code smells and duplicate code clones, and enforces CI quality gates.
+> Static analysis CLI, CI quality gate, GitHub Action, and LLM context generator for TypeScript and JavaScript (v2.3.0). Using the TypeScript Compiler AST, it measures type coverage and safety score (0–100), detects circular dependencies fast with iterative Tarjan SCC decomposition and Johnson's algorithm (`O((V + E)(C + 1))`), finds entry-point-aware unused exports, pinpoints cyclomatic complexity hotspots, flags code smells and duplicate clones, and writes HTML reports with an interactive SVG dependency graph and trend charts.
 
 ## Quick Start for AI Agents
 
@@ -11,6 +11,8 @@ Use non-interactive flags below (spinner and ANSI color codes are automatically 
 - Exact `file:line` complexity, safety, God file, and duplicate clone hotspots: `npx ts-analyzer . --hotspots`
 - CI / agent verification gate (ignoring type-only cycles): `npx ts-analyzer . --check --fail-on-circular --ignore-type-cycles`
 - Generate tailored AI editor rules (`.cursorrules` and `.claudeprompt`): `npx ts-analyzer . --init-rules both`
+- Save snapshot history and render interactive HTML dependency graph + trend charts: `npx ts-analyzer . -f html --save-history`
+- Official GitHub Action (PR scorecard comment + `$GITHUB_STEP_SUMMARY`): `uses: amir-valizadeh/ts-analyzer@v2`
 
 ## Documentation & Links
 
