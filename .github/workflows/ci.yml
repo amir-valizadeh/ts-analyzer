@@ -40,6 +40,6 @@ jobs:
         uses: ./
         with:
           path: .
-          check: false
+          check: true
           comment-on-pr: true
-          fail-on-error: false
+          fail-on-error: true

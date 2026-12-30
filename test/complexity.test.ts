@@ -155,17 +155,17 @@ export function redundantFunc(a: number, b: number) {
         expect(metrics.duplicateCode.totalClones).toBeGreaterThan(0);
         expect(metrics.duplicateCode.totalDuplicateLines).toBeGreaterThan(4);
 
-        expect(metrics.topComplexFunctions).toBeDefined();
-        expect(metrics.topComplexFunctions!.length).toBe(3);
-        expect(metrics.topComplexFunctions![0].name).toBe('veryComplexFunc');
-        expect(metrics.topComplexFunctions![0].file).toBe('file1.ts');
-        expect(metrics.topComplexFunctions![0].cyclomaticComplexity).toBeGreaterThan(
-            metrics.topComplexFunctions![1].cyclomaticComplexity
+        const topFunctions = metrics.topComplexFunctions ?? [];
+        expect(topFunctions).toHaveLength(3);
+        expect(topFunctions[0]?.name).toBe('veryComplexFunc');
+        expect(topFunctions[0]?.file).toBe('file1.ts');
+        expect(topFunctions[0]?.cyclomaticComplexity).toBeGreaterThan(
+            topFunctions[1]?.cyclomaticComplexity ?? 0
         );
 
-        expect(metrics.godFileList).toBeDefined();
-        expect(metrics.godFileList).toHaveLength(1);
-        expect(metrics.godFileList![0].file).toBe('god.ts');
-        expect(metrics.godFileList![0].lines).toBeGreaterThan(500);
+        const godFiles = metrics.godFileList ?? [];
+        expect(godFiles).toHaveLength(1);
+        expect(godFiles[0]?.file).toBe('god.ts');
+        expect(godFiles[0]?.lines).toBeGreaterThan(500);
     });
 });

@@ -466,8 +466,8 @@ function isTypeOnlyExportDeclaration(node: ts.ExportDeclaration): boolean {
  * Checks if a TypeScript AST node has a given modifier keyword.
  */
 function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
-    const modifiers = ts.canHaveModifiers?.(node) ? ts.getModifiers(node) : (node as any).modifiers;
-    return !!modifiers?.some((m: any) => m.kind === kind);
+    const modifiers = ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined;
+    return !!modifiers?.some((m: ts.ModifierLike) => m.kind === kind);
 }
 
 /**
@@ -556,13 +556,16 @@ export function detectCycles(
                         onStack.add(w);
                         callStack.push([w, 0]);
                     } else if (onStack.has(w)) {
-                        low.set(v, Math.min(low.get(v)!, wOrder));
+                        const vLow = low.get(v) ?? wOrder;
+                        low.set(v, Math.min(vLow, wOrder));
                     }
                 } else {
                     callStack.pop();
                     if (callStack.length > 0) {
                         const parent = callStack[callStack.length - 1][0];
-                        low.set(parent, Math.min(low.get(parent)!, low.get(v)!));
+                        const parentLow = low.get(parent) ?? 0;
+                        const childLow = low.get(v) ?? 0;
+                        low.set(parent, Math.min(parentLow, childLow));
                     }
                     if (low.get(v) === order.get(v)) {
                         const comp: number[] = [];
@@ -631,7 +634,7 @@ export function detectCycles(
             const reverseQueue = [start];
             for (let qi = 0; qi < reverseQueue.length; qi++) {
                 const cur = reverseQueue[qi];
-                const dist = distToStart.get(cur)!;
+                const dist = distToStart.get(cur) ?? 0;
                 if (dist >= MAX_CYCLE_LENGTH) continue;
                 for (const prev of revAdj.get(cur) || []) {
                     if (!distToStart.has(prev)) {
@@ -645,7 +648,7 @@ export function detectCycles(
             const forwardQueue = [start];
             for (let qi = 0; qi < forwardQueue.length; qi++) {
                 const cur = forwardQueue[qi];
-                const dist = distFromStart.get(cur)!;
+                const dist = distFromStart.get(cur) ?? 0;
                 if (dist >= MAX_CYCLE_LENGTH) continue;
                 for (const next of adjacency[cur]) {
                     if (rawComp.has(next) && !distFromStart.has(next)) {
@@ -696,7 +699,7 @@ export function detectCycles(
                             closed = true;
                         } else if (onPath.has(w)) {
                             continue;
-                        } else if (depth + distToStart.get(w)! > MAX_CYCLE_LENGTH) {
+                        } else if (depth + (distToStart.get(w) ?? MAX_CYCLE_LENGTH) > MAX_CYCLE_LENGTH) {
                             hitLimit = true;
                         } else if (!blocked.has(w)) {
                             const res = circuit(w);
@@ -755,7 +758,7 @@ export function detectCycles(
         if (a.cycle[0] !== b.cycle[0]) {
             return a.cycle[0].localeCompare(b.cycle[0]);
         }
-        return a.cycle.length - b.cycle.length || a.formattedCycle!.localeCompare(b.formattedCycle!);
+        return a.cycle.length - b.cycle.length || (a.formattedCycle ?? '').localeCompare(b.formattedCycle ?? '');
     });
 
     return cycles;
@@ -819,7 +822,8 @@ export async function analyzeDependencies(
         if (!importedSymbols.has(targetFile)) {
             importedSymbols.set(targetFile, new Set<string>());
         }
-        importedSymbols.get(targetFile)!.add(symbol);
+        const targetSymbols = importedSymbols.get(targetFile);
+        if (targetSymbols) targetSymbols.add(symbol);
     }
 
     function addDependencyEdge(importer: string, imported: string, isTypeOnly: boolean = false) {

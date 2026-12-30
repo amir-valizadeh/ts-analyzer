@@ -1,9 +1,9 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-import { calculateProjectTypeSafety, TypeScriptSafetyMetrics, FileSafetyHotspot } from './typescript-safety.js';
-import { calculateProjectComplexity, CodeComplexityMetrics, FunctionComplexityHotspot, GodFileHotspot } from './code-complexity.js';
-import { generateContextOutline } from './context-mapper.js';
+import { calculateProjectTypeSafety, TypeScriptMetrics, TypeScriptSafetyMetrics, FileSafetyHotspot } from './typescript-safety.js';
+import { calculateProjectComplexity, CodeComplexityMetrics, DuplicateClone, FileComplexityMetrics, FunctionComplexityHotspot, GodFileHotspot } from './code-complexity.js';
+import { generateContextOutline, ExportInfo, FileContext } from './context-mapper.js';
 import { generateRules, RulesGeneratorOptions } from './rules-generator.js';
 import {
     analyzeDependencies,
@@ -22,9 +22,18 @@ import {
     BaselineDiff,
     compareWithBaseline
 } from './baseline-diff.js';
+import type {
+    LineCount,
+    FileTypeData,
+    FileTypeFormatted,
+    ProjectOptions,
+    ProjectStats
+} from './types.js';
 
 export {
     generateContextOutline,
+    ExportInfo,
+    FileContext,
     generateRules,
     RulesGeneratorOptions,
     analyzeDependencies,
@@ -32,7 +41,12 @@ export {
     DependencyAnalysisResult,
     CircularDependencyCycle,
     UnusedExport,
+    TypeScriptMetrics,
+    TypeScriptSafetyMetrics,
     FileSafetyHotspot,
+    DuplicateClone,
+    FileComplexityMetrics,
+    CodeComplexityMetrics,
     FunctionComplexityHotspot,
     GodFileHotspot,
     QualityGateThresholds,
@@ -40,7 +54,12 @@ export {
     QualityGateResult,
     evaluateQualityGate,
     BaselineDiff,
-    compareWithBaseline
+    compareWithBaseline,
+    LineCount,
+    FileTypeData,
+    FileTypeFormatted,
+    ProjectOptions,
+    ProjectStats
 };
 
 export const REACT_EXTENSIONS = [
@@ -58,59 +77,6 @@ export const DEFAULT_IGNORE = [
     '.next',
     'out'
 ];
-
-export interface LineCount {
-    total: number;
-    nonEmpty: number;
-    code: number;
-    comments: number;
-    empty: number;
-}
-
-export interface FileTypeData {
-    files: number;
-    totalLines: number;
-    codeLines: number;
-    commentLines: number;
-    emptyLines: number;
-}
-
-export interface FileTypeFormatted {
-    'Extension': string;
-    'Files': string;
-    'Total Lines': string;
-    'Code Lines': string;
-    'Comment Lines': string;
-    'Empty Lines': string;
-    '% of Codebase': string;
-}
-
-export interface ProjectOptions {
-    excludePatterns?: string[];
-    additionalExtensions?: string[];
-    analyzeSafety?: boolean;
-    analyzeComplexity?: boolean;
-    analyzeDependencies?: boolean;
-    entryPoints?: string[];
-    ignoreTypeCycles?: boolean;
-    qualityGate?: QualityGateThresholds;
-}
-
-export interface ProjectStats {
-    files: number;
-    totalLines: number;
-    codeLines: number;
-    commentLines: number;
-    emptyLines: number;
-    fileTypes: Record<string, FileTypeData>;
-    formattedFileTypes?: FileTypeFormatted[];
-    typescriptSafety: TypeScriptSafetyMetrics | null;
-    codeComplexity: CodeComplexityMetrics | null;
-    dependencies: DependencyAnalysisResult | null;
-    qualityGateResult?: QualityGateResult | null;
-    formatNumber: (num: number) => string;
-    allFilePaths?: string[];
-}
 
 export async function countLines(filePath: string): Promise<LineCount> {
     try {
