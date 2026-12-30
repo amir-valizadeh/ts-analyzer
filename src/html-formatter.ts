@@ -1,3 +1,5 @@
+import type { DependencyAnalysisResult } from './dependency-analysis.js';
+import type { HistoryEntry } from './history.js';
 import type { ProjectStats, QualityGateResult } from './types.js';
 
 function escapeHtml(value: unknown): string {
@@ -9,7 +11,7 @@ function escapeHtml(value: unknown): string {
         .replace(/'/g, '&#39;');
 }
 
-export function generateHtmlReport(stats: ProjectStats): string {
+export function generateHtmlReport(stats: ProjectStats, history?: HistoryEntry[]): string {
     const safety = stats.typescriptSafety;
     const complexity = stats.codeComplexity;
     const deps = stats.dependencies;
@@ -351,6 +353,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
         <main>
             ${renderQualityGateBanner(stats.qualityGateResult)}
             <!-- Project Summary -->
+            ${renderHistorySection(history)}
             <section aria-labelledby="summary-heading">
                 <h2 id="summary-heading">Project Summary</h2>
                 <div class="grid">
@@ -727,6 +730,7 @@ export function generateHtmlReport(stats: ProjectStats): string {
                             </div>
                         </div>
                     ` : ''}
+                    ${renderDependencyGraph(deps)}
                 </section>
             ` : ''}
         </main>
@@ -778,6 +782,218 @@ function renderQualityGateBanner(qg?: QualityGateResult | null): string {
                 <ul style="color: var(--danger-text); font-size: 14px; line-height: 1.6; margin-left: 20px;">
                     ${qg.violations.map(v => `<li><strong>${v.rule}</strong>: expected <code>${v.expected}</code>, but got <code>${v.actual}</code></li>`).join('')}
                 </ul>
+            </div>
+        </section>
+    `;
+}
+
+function renderDependencyGraph(deps: DependencyAnalysisResult): string {
+    const graph = deps.dependencyGraph;
+    const allModules = Object.keys(graph);
+    if (allModules.length === 0) return '';
+
+    const cycleNodes = new Set<string>();
+    const cycleEdges = new Set<string>();
+    for (const c of deps.circularDependencies) {
+        for (let i = 0; i < c.cycle.length; i++) {
+            const node = c.cycle[i];
+            if (node) cycleNodes.add(node);
+            const next = c.cycle[i + 1];
+            if (node && next) cycleEdges.add(`${node}->${next}`);
+        }
+    }
+    const unusedNodes = new Set<string>(deps.unusedExports.map(e => e.file));
+
+    const inDegree = new Map<string, number>();
+    for (const mod of allModules) {
+        for (const target of graph[mod] ?? []) {
+            inDegree.set(target, (inDegree.get(target) ?? 0) + 1);
+        }
+    }
+
+    const MAX_NODES = 60;
+    const sorted = [...allModules].sort((a, b) => {
+        const degA = (graph[a]?.length ?? 0) + (inDegree.get(a) ?? 0);
+        const degB = (graph[b]?.length ?? 0) + (inDegree.get(b) ?? 0);
+        return degB - degA || a.localeCompare(b);
+    });
+    const nodes = sorted.slice(0, MAX_NODES);
+    const nodeSet = new Set(nodes);
+    const truncated = allModules.length > MAX_NODES;
+
+    const width = 820;
+    const height = 420;
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.min(width, height) / 2 - 48;
+
+    const coords = new Map<string, { x: number; y: number }>();
+    nodes.forEach((mod, i) => {
+        const angle = (2 * Math.PI * i) / Math.max(nodes.length, 1) - Math.PI / 2;
+        coords.set(mod, {
+            x: Number((cx + radius * Math.cos(angle)).toFixed(1)),
+            y: Number((cy + radius * Math.sin(angle)).toFixed(1))
+        });
+    });
+
+    const edgeSvg: string[] = [];
+    for (const source of nodes) {
+        const from = coords.get(source);
+        if (!from) continue;
+        for (const target of graph[source] ?? []) {
+            if (!nodeSet.has(target)) continue;
+            const to = coords.get(target);
+            if (!to) continue;
+            const isCycle = cycleEdges.has(`${source}->${target}`);
+            const stroke = isCycle ? '#dc3545' : '#94a3b8';
+            const opacity = isCycle ? '0.95' : '0.45';
+            const strokeW = isCycle ? '2' : '1.2';
+            edgeSvg.push(
+                `<line class="dep-edge" data-from="${escapeHtml(source)}" data-to="${escapeHtml(target)}" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="${stroke}" stroke-width="${strokeW}" stroke-opacity="${opacity}"/>`
+            );
+        }
+    }
+
+    const nodeSvg: string[] = nodes.map(mod => {
+        const pos = coords.get(mod) ?? { x: cx, y: cy };
+        const inCycle = cycleNodes.has(mod);
+        const hasUnused = unusedNodes.has(mod);
+        const fill = inCycle ? '#dc3545' : hasUnused ? '#f59e0b' : '#10b981';
+        const status = inCycle ? 'Circular dependency' : hasUnused ? 'Unused export' : 'Healthy';
+        const outgoing = (graph[mod] ?? []).filter(t => nodeSet.has(t)).length;
+        const incoming = inDegree.get(mod) ?? 0;
+        const shortName = mod.split('/').pop() ?? mod;
+        const label = `${mod} | out: ${outgoing}, in: ${incoming} | ${status}`;
+        return `<g class="dep-node" data-id="${escapeHtml(mod)}" data-info="${escapeHtml(label)}" style="cursor:pointer;">
+            <circle cx="${pos.x}" cy="${pos.y}" r="9" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
+            <title>${escapeHtml(label)}</title>
+            <text x="${pos.x}" y="${pos.y - 13}" text-anchor="middle" font-size="10" fill="#475569">${escapeHtml(shortName.length > 18 ? shortName.slice(0, 16) + '…' : shortName)}</text>
+        </g>`;
+    });
+
+    return `
+        <div style="margin-top: 28px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-main);">🕸 Interactive Dependency Graph</h3>
+                <div style="display: flex; gap: 14px; font-size: 12px; color: var(--text-muted);">
+                    <span><strong style="color:#10b981;">●</strong> Healthy</span>
+                    <span><strong style="color:#f59e0b;">●</strong> Unused Exports</span>
+                    <span><strong style="color:#dc3545;">●</strong> Cycle</span>
+                </div>
+            </div>
+            <div style="position: relative; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; overflow: hidden;">
+                <svg id="dep-graph" viewBox="0 0 ${width} ${height}" width="100%" style="display:block; max-height:440px;">
+                    <g id="dep-edges">${edgeSvg.join('')}</g>
+                    <g id="dep-nodes">${nodeSvg.join('')}</g>
+                </svg>
+                <div id="dep-tooltip" style="display:none; position:absolute; bottom:12px; left:12px; background:#0f172a; color:#f8fafc; padding:8px 12px; border-radius:8px; font-size:12px; font-family:monospace; pointer-events:none;"></div>
+            </div>
+            ${truncated ? `<p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Showing top ${MAX_NODES} most-connected modules out of ${allModules.length}.</p>` : ''}
+            <script>
+            (function() {
+                var svg = document.getElementById('dep-graph');
+                if (!svg) return;
+                var tip = document.getElementById('dep-tooltip');
+                var nodes = svg.querySelectorAll('.dep-node');
+                var edges = svg.querySelectorAll('.dep-edge');
+                function reset() {
+                    nodes.forEach(function(n) { n.style.opacity = '1'; });
+                    edges.forEach(function(e) { e.style.opacity = e.getAttribute('stroke-opacity') || '0.45'; });
+                    if (tip) tip.style.display = 'none';
+                }
+                svg.addEventListener('click', function(ev) {
+                    if (ev.target === svg) reset();
+                });
+                nodes.forEach(function(node) {
+                    node.addEventListener('mouseenter', function() {
+                        if (tip) {
+                            tip.textContent = node.getAttribute('data-info') || '';
+                            tip.style.display = 'block';
+                        }
+                    });
+                    node.addEventListener('click', function(ev) {
+                        ev.stopPropagation();
+                        var id = node.getAttribute('data-id');
+                        var connected = new Set([id]);
+                        edges.forEach(function(e) {
+                            var match = e.getAttribute('data-from') === id || e.getAttribute('data-to') === id;
+                            e.style.opacity = match ? '1' : '0.08';
+                            if (match) {
+                                connected.add(e.getAttribute('data-from'));
+                                connected.add(e.getAttribute('data-to'));
+                            }
+                        });
+                        nodes.forEach(function(n) {
+                            n.style.opacity = connected.has(n.getAttribute('data-id')) ? '1' : '0.2';
+                        });
+                        if (tip) {
+                            tip.textContent = node.getAttribute('data-info') || '';
+                            tip.style.display = 'block';
+                        }
+                    });
+                });
+            })();
+            </script>
+        </div>
+    `;
+}
+
+function renderSparklineCard(
+    title: string,
+    values: Array<number | null>,
+    unit: string,
+    color: string,
+    higherIsBetter: boolean
+): string {
+    const clean = values.filter((v): v is number => v !== null && Number.isFinite(v));
+    if (clean.length < 2) return '';
+    const first = clean[0] ?? 0;
+    const latest = clean[clean.length - 1] ?? 0;
+    const delta = Number((latest - first).toFixed(1));
+    const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
+    const isGood = delta === 0 ? true : (higherIsBetter ? delta > 0 : delta < 0);
+    const badgeClass = delta === 0 ? 'warning' : (isGood ? 'success' : 'danger');
+
+    const w = 260;
+    const h = 64;
+    const pad = 8;
+    const min = Math.min(...clean);
+    const max = Math.max(...clean);
+    const span = max - min || 1;
+    const pts = clean.map((val, i) => {
+        const x = pad + ((w - pad * 2) * i) / Math.max(clean.length - 1, 1);
+        const y = h - pad - ((val - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+
+    return `
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0;">${escapeHtml(title)}</h3>
+                <span class="badge ${badgeClass}">${deltaSign}${escapeHtml(unit)}</span>
+            </div>
+            <div class="value" style="font-size:28px; margin-bottom:10px;">${latest}${escapeHtml(unit)}</div>
+            <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="${escapeHtml(title)} trend">
+                <polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>
+            </svg>
+        </div>
+    `;
+}
+
+function renderHistorySection(history?: HistoryEntry[]): string {
+    if (!history || history.length < 2) return '';
+    const cards = [
+        renderSparklineCard('Type Safety Score', history.map(h => h.typeSafetyScore), '', '#4f46e5', true),
+        renderSparklineCard('Type Coverage', history.map(h => h.typeCoverage), '%', '#10b981', true),
+        renderSparklineCard('Avg Complexity', history.map(h => h.avgComplexity), '', '#f59e0b', false)
+    ].filter(Boolean);
+    if (cards.length === 0) return '';
+
+    return `
+        <section aria-labelledby="history-heading">
+            <h2 id="history-heading">Historical Trends (${history.length} snapshots)</h2>
+            <div class="grid">
+                ${cards.join('')}
             </div>
         </section>
     `;

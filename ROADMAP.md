@@ -32,10 +32,10 @@ graph TD
 ## 🎨 Phase 2: Interactive Visualizations & History (Visual DX)
 *Upgrade the HTML dashboard into an interactive developer dashboard with visual progression tracking.*
 
-- [ ] **Interactive AST Dependency Graph**
+- [x] **Interactive AST Dependency Graph**
   * **Description**: Renders a node-link diagram in the HTML report showing file dependencies.
   * **Vibe Benefit**: Nodes are color-coded by health (green/yellow/red). Hovering reveals lines of code, type safety, and smells.
-- [ ] **Time-Travel Metrics & Historical Charts**
+- [x] **Time-Travel Metrics & Historical Charts**
   * **Description**: Saves local snapshots under `.ts-analyzer/history.json` and renders interactive SVG timeline charts on the dashboard.
   * **Vibe Benefit**: Gamifies development by showing type coverage rising and cyclomatic complexity dropping over time.
 

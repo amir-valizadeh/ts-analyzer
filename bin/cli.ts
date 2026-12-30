@@ -8,7 +8,9 @@ import {
     analyzeProject,
     generateContextOutline,
     generateRules,
-    compareWithBaseline
+    compareWithBaseline,
+    loadHistory,
+    saveHistorySnapshot
 } from '../src/index.js';
 import type {
     BaselineDiff,
@@ -60,6 +62,7 @@ interface ProgramOptions {
     top?: string;
     entry?: string;
     ignoreTypeCycles?: boolean;
+    saveHistory?: boolean;
 }
 
 interface StatsWithDiff extends ProjectStats {
@@ -526,9 +529,12 @@ async function runCli(dir: string, options: ProgramOptions): Promise<void> {
             process.exit(0);
         }
 
+        const historyEntries = options.saveHistory ? saveHistorySnapshot(dir, stats) : undefined;
+
         if (isHtml) {
             const htmlReportPath = path.resolve(process.cwd(), 'ts-analyzer-report.html');
-            fs.writeFileSync(htmlReportPath, generateHtmlReport(stats));
+            const history = historyEntries ?? loadHistory(dir);
+            fs.writeFileSync(htmlReportPath, generateHtmlReport(stats, history));
             console.log(`HTML report generated at: ${htmlReportPath}`);
             maybeWriteSummaryAndExit(stats, baselineDiff, options, Boolean(qualityGate), useColors);
             process.exit(0);
@@ -572,5 +578,6 @@ new Command()
     .option('--top <number>', 'max number of items to show per hotspot section (default: 10; implies --hotspots)')
     .option('--entry <patterns>', 'comma-separated entry point paths/globs to exclude from unused export checks')
     .option('--ignore-type-cycles', 'ignore type-only (import type / export type) circular dependencies')
+    .option('--save-history', 'save metrics snapshot to .ts-analyzer/history.json for trend tracking')
     .action(runCli)
     .parse();

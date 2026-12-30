@@ -22,6 +22,11 @@ import {
     BaselineDiff,
     compareWithBaseline
 } from './baseline-diff.js';
+import {
+    HistoryEntry,
+    loadHistory,
+    saveHistorySnapshot
+} from './history.js';
 import type {
     LineCount,
     FileTypeData,
@@ -55,6 +60,9 @@ export {
     evaluateQualityGate,
     BaselineDiff,
     compareWithBaseline,
+    HistoryEntry,
+    loadHistory,
+    saveHistorySnapshot,
     LineCount,
     FileTypeData,
     FileTypeFormatted,
