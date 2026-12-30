@@ -357,6 +357,54 @@ describe('generateHtmlReport', () => {
         // Type-only circular dependency badge
         expect(html).toContain('type-only');
     });
+
+    it('should render interactive dependency graph and historical trend SVG charts', () => {
+        const mockStats = makeStats({
+            files: 2,
+            totalLines: 100,
+            codeLines: 80,
+            commentLines: 10,
+            emptyLines: 10,
+            dependencies: {
+                totalFilesAnalyzed: 2,
+                circularDependencyCount: 1,
+                circularDependencies: [{ cycle: ['a.ts', 'b.ts', 'a.ts'], length: 2 }],
+                unusedExportCount: 0,
+                unusedExports: [],
+                dependencyGraph: { 'a.ts': ['b.ts'], 'b.ts': ['a.ts'] }
+            }
+        });
+        const history = [
+            {
+                timestamp: '2026-12-01T00:00:00.000Z',
+                files: 2,
+                codeLines: 75,
+                typeSafetyScore: 70,
+                typeCoverage: 80,
+                avgComplexity: 5.0,
+                circularDependencies: 1,
+                unusedExports: 2,
+                duplicateClones: 0
+            },
+            {
+                timestamp: '2026-12-15T00:00:00.000Z',
+                files: 2,
+                codeLines: 80,
+                typeSafetyScore: 82,
+                typeCoverage: 88,
+                avgComplexity: 3.8,
+                circularDependencies: 0,
+                unusedExports: 0,
+                duplicateClones: 0
+            }
+        ];
+
+        const html = generateHtmlReport(mockStats, history);
+        expect(html).toContain('id="dep-graph"');
+        expect(html).toContain('Interactive Dependency Graph');
+        expect(html).toContain('Historical Trends (2 snapshots)');
+        expect(html).toContain('<polyline');
+    });
 });
 
 
