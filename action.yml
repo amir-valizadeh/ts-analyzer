@@ -1,0 +1,165 @@
+name: 'ts-analyzer Code Quality Gate'
+description: 'Zero-config TypeScript & JavaScript static analysis, quality gate, step summary, and PR scorecard comment.'
+author: 'Amir Valizadeh'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: 'Directory to analyze'
+    required: false
+    default: '.'
+  version:
+    description: 'ts-analyzer npm version to run (e.g. latest or 2.1.2)'
+    required: false
+    default: 'latest'
+  node-version:
+    description: 'Node.js version to use'
+    required: false
+    default: '20'
+  check:
+    description: 'Enable standard quality gate checks (--check)'
+    required: false
+    default: 'false'
+  min-safety:
+    description: 'Minimum Type Safety Score (0-100)'
+    required: false
+    default: ''
+  min-coverage:
+    description: 'Minimum Type Coverage percentage (0-100)'
+    required: false
+    default: ''
+  max-complexity:
+    description: 'Maximum average cyclomatic complexity allowed'
+    required: false
+    default: ''
+  fail-on-circular:
+    description: 'Fail if any circular dependencies exist'
+    required: false
+    default: 'false'
+  fail-on-dead-code:
+    description: 'Fail if any unused exports exist'
+    required: false
+    default: 'false'
+  max-clones:
+    description: 'Maximum duplicate code clones allowed'
+    required: false
+    default: ''
+  exclude:
+    description: 'Comma-separated patterns to exclude'
+    required: false
+    default: ''
+  entry:
+    description: 'Comma-separated entry point paths/globs for unused export checks'
+    required: false
+    default: ''
+  ignore-type-cycles:
+    description: 'Ignore type-only circular dependencies'
+    required: false
+    default: 'false'
+  compare:
+    description: 'Path to a baseline JSON file to compare against'
+    required: false
+    default: ''
+  comment-on-pr:
+    description: 'Post or update a sticky quality scorecard comment on pull requests (requires pull-requests: write)'
+    required: false
+    default: 'true'
+  fail-on-error:
+    description: 'Fail the workflow step when the quality gate fails'
+    required: false
+    default: 'true'
+  github-token:
+    description: 'GitHub token used to post PR comments'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  passed:
+    description: 'Whether the quality gate passed (true/false)'
+    value: ${{ steps.report.outputs.passed }}
+  type-safety-score:
+    description: 'Average Type Safety Score (0-100)'
+    value: ${{ steps.report.outputs.type-safety-score }}
+  type-coverage:
+    description: 'Average Type Coverage percentage'
+    value: ${{ steps.report.outputs.type-coverage }}
+  avg-complexity:
+    description: 'Average cyclomatic complexity'
+    value: ${{ steps.report.outputs.avg-complexity }}
+  circular-dependencies:
+    description: 'Count of circular dependency cycles'
+    value: ${{ steps.report.outputs.circular-dependencies }}
+  unused-exports:
+    description: 'Count of unused exports'
+    value: ${{ steps.report.outputs.unused-exports }}
+  report-path:
+    description: 'Path to the generated JSON report file'
+    value: ${{ steps.analyze.outputs.report-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run ts-analyzer
+      id: analyze
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_CHECK: ${{ inputs.check }}
+        INPUT_MIN_SAFETY: ${{ inputs.min-safety }}
+        INPUT_MIN_COVERAGE: ${{ inputs.min-coverage }}
+        INPUT_MAX_COMPLEXITY: ${{ inputs.max-complexity }}
+        INPUT_FAIL_ON_CIRCULAR: ${{ inputs.fail-on-circular }}
+        INPUT_FAIL_ON_DEAD_CODE: ${{ inputs.fail-on-dead-code }}
+        INPUT_MAX_CLONES: ${{ inputs.max-clones }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_ENTRY: ${{ inputs.entry }}
+        INPUT_IGNORE_TYPE_CYCLES: ${{ inputs.ignore-type-cycles }}
+        INPUT_COMPARE: ${{ inputs.compare }}
+      run: |
+        set -euo pipefail
+        REPORT_PATH="${RUNNER_TEMP}/ts-analyzer-report.json"
+
+        ARGS=("$INPUT_PATH" "--format" "json" "--no-color")
+        [ "$INPUT_CHECK" = "true" ] && ARGS+=("--check")
+        [ -n "$INPUT_MIN_SAFETY" ] && ARGS+=("--min-safety" "$INPUT_MIN_SAFETY")
+        [ -n "$INPUT_MIN_COVERAGE" ] && ARGS+=("--min-coverage" "$INPUT_MIN_COVERAGE")
+        [ -n "$INPUT_MAX_COMPLEXITY" ] && ARGS+=("--max-complexity" "$INPUT_MAX_COMPLEXITY")
+        [ "$INPUT_FAIL_ON_CIRCULAR" = "true" ] && ARGS+=("--fail-on-circular")
+        [ "$INPUT_FAIL_ON_DEAD_CODE" = "true" ] && ARGS+=("--fail-on-dead-code")
+        [ -n "$INPUT_MAX_CLONES" ] && ARGS+=("--max-clones" "$INPUT_MAX_CLONES")
+        [ -n "$INPUT_EXCLUDE" ] && ARGS+=("--exclude" "$INPUT_EXCLUDE")
+        [ -n "$INPUT_ENTRY" ] && ARGS+=("--entry" "$INPUT_ENTRY")
+        [ "$INPUT_IGNORE_TYPE_CYCLES" = "true" ] && ARGS+=("--ignore-type-cycles")
+        [ -n "$INPUT_COMPARE" ] && ARGS+=("--compare" "$INPUT_COMPARE")
+
+        set +e
+        if [ -f "${GITHUB_ACTION_PATH}/dist/bin/cli.js" ]; then
+          node "${GITHUB_ACTION_PATH}/dist/bin/cli.js" "${ARGS[@]}" > "$REPORT_PATH"
+        else
+          npx --yes "ts-analyzer@${INPUT_VERSION}" "${ARGS[@]}" > "$REPORT_PATH"
+        fi
+        EXIT_CODE=$?
+        set -e
+
+        echo "report-path=${REPORT_PATH}" >> "$GITHUB_OUTPUT"
+        echo "exit-code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+
+    - name: Publish scorecard & PR comment
+      id: report
+      shell: bash
+      env:
+        REPORT_PATH: ${{ steps.analyze.outputs.report-path }}
+        ANALYZER_EXIT_CODE: ${{ steps.analyze.outputs.exit-code }}
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: node "${GITHUB_ACTION_PATH}/action/report.mjs"
